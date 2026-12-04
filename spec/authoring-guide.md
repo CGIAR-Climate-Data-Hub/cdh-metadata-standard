@@ -274,7 +274,8 @@ root, a service endpoint - never a landing page. A Zenodo or Dataverse record pa
 `citation.url` or `doi`; a project website goes in `additional_links[]`. Alternate locations can be
 provided if applicable, such as if the same file is hosted on multiple storage platforms. Data in
 different formats (csv, parquet) or services (such as an API or GEE asset) should be listed as
-separate `data` entries. For a service, see [Data served by an API](#data-served-by-an-api).
+separate `data` entries. For a service, see [Data served by an API](#data-served-by-an-api) and
+[Data on Google Earth Engine](#data-on-google-earth-engine).
 
 Dimensions and variables live in [`structures`](standard.md#structures). One layout is one
 structure, and every asset holds it. When assets differ, such as monthly and seasonal file sets or
@@ -454,11 +455,11 @@ the data entry still describes the tiles. See the
 #### Data served by an API
 
 An API that serves the dataset is another `data` entry. A record with no files still lists the API
-in `data`. Use the URL of the endpoint that returns the data (for a GEE asset,
-`https://earthengine.googleapis.com/v1/<asset id>`). Set `media_type` to the format it returns, or
-omit it when it returns no file. Link the OpenAPI or OGC API description as `rel: service-desc` and
-its docs as `rel: service-doc`. Add a working call as an `additional_assets[]` entry with
-`roles: [example]`. Put the steps for getting credentials in `access_note`.
+in `data`. Use the URL of the endpoint that returns the data. Set `media_type` to the format it
+returns, or omit it when it returns no file. Link the OpenAPI or OGC API description as
+`rel: service-desc` and its docs as `rel: service-doc`. Add a working call as an
+`additional_assets[]` entry with `roles: [example]`. Put the steps for getting credentials in
+`access_note`.
 
 ```yaml
 data:
@@ -487,6 +488,36 @@ returns rendered images, such as WMS (Web Map Service), is not data; list it in
 
 An API's results can change between calls. If results must be reproducible, also publish a dated
 snapshot file as a second `data` entry.
+
+#### Data on Google Earth Engine
+
+A Google Earth Engine (GEE) asset is a `data` entry of its own, whether it is the only copy or sits
+beside files. Its first location is `ee://<asset id>`, the form xee and the Earth Engine client
+libraries open. The asset id is the string inside `ee.Image("...")` or `ee.ImageCollection("...")`
+on the asset's catalog page. The HTTPS endpoint for the same asset may follow as a second location:
+`https://earthengine.googleapis.com/v1/projects/<project>/assets/<path>`, where assets from the
+public Earth Engine catalog sit under `projects/earthengine-public/assets/`.
+
+Omit `media_type`, `file_size`, and `checksum`. Say in `description` whether the asset is an image,
+an image collection, or a table, and how it differs from the files, such as fewer variables or
+different band names. When it holds different variables or dimensions, give it its own structure.
+Link the catalog page in `additional_links[]` with `rel: describedby`; a catalog page is a landing
+page, so it is never a location. Earth Engine needs an account, so say that in `access_note`.
+
+```yaml
+data:
+  - name: gee
+    locations:
+      - url: ee://ACA/reef_habitat/v2_0
+        title: Earth Engine
+      - url: https://earthengine.googleapis.com/v1/projects/earthengine-public/assets/ACA/reef_habitat/v2_0
+        title: Earth Engine REST API
+    description: Single image with bands geomorphic, benthic, and reef_mask.
+additional_links:
+  - title: Earth Engine catalog entry
+    rel: describedby
+    url: https://developers.google.com/earth-engine/datasets/catalog/ACA_reef_habitat_v2_0
+```
 
 ## Additional fields (Conditional/Optional)
 
