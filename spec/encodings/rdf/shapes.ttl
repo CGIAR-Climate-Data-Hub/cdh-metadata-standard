@@ -1,0 +1,448 @@
+# SHACL shapes for the CDH Metadata Application Profile (v0.5.0).
+#
+# These check a CDH record read as linked data, per spec/application-profile.md.
+# They cover the requirement levels of standard.md and the CDH profile; the
+# JSON Schema stays the authority on a record's YAML. Only the DCAT-side terms
+# are checked: the schema.org equivalents are emitted beside them but not
+# required here, so a record is judged once, not twice.
+#
+# Severity: sh:Violation for Required, sh:Warning for Recommended.
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix cdh: <https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#> .
+@prefix cdhs: <https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/v0.5.0/encodings/rdf/shapes#> .
+@prefix cr: <http://mlcommons.org/croissant/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix geodcat: <http://data.europa.eu/930/> .
+@prefix geosparql: <http://www.opengis.net/ont/geosparql#> .
+@prefix org: <http://www.w3.org/ns/org#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix qb: <http://purl.org/linked-data/cube#> .
+@prefix schema: <https://schema.org/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix spdx: <http://spdx.org/rdf/terms#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+
+# --- Catalog record: the metadata about the resource -------------------------
+
+cdhs:CatalogRecordShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:CatalogRecord ;
+    sh:property [
+        sh:path foaf:primaryTopic ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:message "A record describes exactly one resource." ;
+    ] , [
+        sh:path dcterms:issued ;           # created
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        sh:message "created: required, one date or date-time." ;
+    ] , [
+        sh:path dcterms:modified ;         # updated
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        sh:message "updated: required, one date or date-time." ;
+    ] , [
+        sh:path dcterms:conformsTo ;       # cdh_schema_version and extensions[]
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "cdh_schema_version: the record conforms to a release of the standard." ;
+    ] .
+
+# --- The resource: dataset, service, software, or document -------------------
+
+cdhs:ResourceShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:property [
+        sh:path dcterms:identifier ;       # id
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[a-z0-9][a-z0-9-]*$" ;
+        sh:message "id: required; lowercase letters, digits, and hyphens." ;
+    ] , [
+        sh:path dcterms:title ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "title: required, exactly one." ;
+    ] , [
+        sh:path dcterms:description ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "description: required, exactly one." ;
+    ] , [
+        sh:path dcterms:license ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "license: required, as the SPDX license IRI or the custom license URL." ;
+    ] , [
+        sh:path dcterms:type ;             # resource_type
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( schema:Dataset schema:SoftwareApplication schema:Service schema:CreativeWork ) ;
+        sh:message "resource_type: required; dataset, software, service, or document." ;
+    ] , [
+        sh:path dcat:distribution ;        # data[]
+        sh:minCount 1 ;
+        sh:class dcat:Distribution ;
+        sh:message "data: at least one entry." ;
+    ] , [
+        sh:path dcterms:rightsHolder ;     # contact with role licensor
+        sh:minCount 1 ;
+        sh:node cdhs:ContactShape ;
+        sh:message "contact: at least one licensor, as an organization or a named person with their organization." ;
+    ] , [
+        sh:path dcterms:accessRights ;     # access; omitted means public
+        sh:maxCount 1 ;
+        sh:in (
+            <http://publications.europa.eu/resource/authority/access-right/PUBLIC>
+            <http://publications.europa.eu/resource/authority/access-right/RESTRICTED>
+            <http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC>
+        ) ;
+        sh:message "access: public, restricted, or non-public." ;
+    ] , [
+        sh:path dcat:version ;
+        sh:maxCount 1 ;
+    ] , [
+        sh:path dcat:previousVersion ;     # previous_version
+        sh:maxCount 1 ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+    ] , [
+        sh:path adms:status ;              # deprecated
+        sh:maxCount 1 ;
+        sh:in ( <http://purl.org/adms/status/Deprecated> ) ;
+    ] , [
+        sh:path dcterms:temporal ;
+        sh:maxCount 1 ;
+        sh:node cdhs:PeriodOfTimeShape ;
+    ] , [
+        sh:path dcterms:accrualPeriodicity ;   # temporal.update_frequency
+        sh:maxCount 1 ;
+        sh:in (
+            <http://publications.europa.eu/resource/authority/frequency/DAILY>
+            <http://publications.europa.eu/resource/authority/frequency/WEEKLY>
+            <http://publications.europa.eu/resource/authority/frequency/MONTHLY>
+            <http://publications.europa.eu/resource/authority/frequency/QUARTERLY>
+            <http://publications.europa.eu/resource/authority/frequency/BIANNUAL>
+            <http://publications.europa.eu/resource/authority/frequency/ANNUAL>
+            <http://publications.europa.eu/resource/authority/frequency/IRREG>
+        ) ;
+        sh:message "update_frequency: one of the seven allowed frequencies." ;
+    ] , [
+        sh:path dcterms:spatial ;
+        sh:or ( [ sh:nodeKind sh:IRI ] [ sh:node cdhs:LocationShape ] ) ;
+        sh:message "spatial: a geography concept IRI, or a location with a bounding box." ;
+    ] , [
+        sh:path dcterms:conformsTo ;       # spatial.crs
+        sh:nodeKind sh:IRI ;
+    ] , [
+        sh:path prov:wasGeneratedBy ;      # processing[], and climate provenance
+        sh:class prov:Activity ;
+    ] , [
+        sh:path cr:recordSet ;             # structures[]
+        sh:class cr:RecordSet ;
+    ] .
+
+# Rules with alternatives get a shape each, so a failure names the rule.
+
+cdhs:KeywordsShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:or (
+        [ sh:path dcat:keyword ; sh:minCount 1 ]
+        [ sh:path dcat:theme ; sh:minCount 1 ]
+    ) ;
+    sh:message "keywords: at least one, plain (dcat:keyword) or linked (dcat:theme)." .
+
+cdhs:CitationShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:or (
+        [ sh:path dcterms:bibliographicCitation ; sh:minCount 1 ]
+        [ sh:path adms:identifier ; sh:minCount 1 ]
+    ) ;
+    sh:message "citation or doi: one of the two is required." .
+
+cdhs:AccessNoteShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:or (
+        [ sh:path dcterms:accessRights ; sh:maxCount 0 ]
+        [ sh:path dcterms:accessRights ;
+          sh:hasValue <http://publications.europa.eu/resource/authority/access-right/PUBLIC> ]
+        [ sh:path schema:conditionsOfAccess ; sh:minCount 1 ]
+    ) ;
+    sh:message "access_note: required when access is restricted or non-public." .
+
+cdhs:SourceStepShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:or (
+        [ sh:path ( prov:wasGeneratedBy dcterms:identifier ) ; sh:maxCount 0 ]
+        [ sh:path prov:wasGeneratedBy ;
+          sh:qualifiedValueShape [ sh:path dcterms:identifier ; sh:hasValue "source" ] ;
+          sh:qualifiedMinCount 1 ]
+    ) ;
+    sh:message "processing: when present, one step has id `source`." .
+
+# Recommended in the core standard.
+cdhs:ResourceRecommendedShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:severity sh:Warning ;
+    sh:property [
+        sh:path dcat:version ;
+        sh:minCount 1 ;
+        sh:message "version: recommended (required by the CDH profile)." ;
+    ] , [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ;
+        sh:message "processing: recommended; required for derived products." ;
+    ] .
+
+# --- CDH profile: what every Hub record adds ----------------------------------
+
+cdhs:CdhProfileShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Dataset , dcat:DataService ;
+    sh:targetObjectsOf foaf:primaryTopic ;
+    sh:property [
+        sh:path dcat:version ;
+        sh:minCount 1 ;
+        sh:message "CDH profile: version is required." ;
+    ] , [
+        sh:path geodcat:custodian ;
+        sh:minCount 1 ;
+        sh:node cdhs:ContactShape ;
+        sh:message "CDH profile: at least one maintainer, as an organization or a named person with their organization." ;
+    ] , [
+        sh:path dcat:theme ;               # cdh.domain
+        sh:qualifiedValueShape [
+            sh:path skos:inScheme ;
+            sh:hasValue <https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/domain> ;
+        ] ;
+        sh:qualifiedMinCount 1 ;
+        sh:message "CDH profile: at least one CDH domain." ;
+    ] .
+
+# --- Contacts -----------------------------------------------------------------
+
+# A contact is an organization, or a named person with their organization.
+cdhs:ContactShape
+    a sh:NodeShape ;
+    sh:or (
+        [ sh:class foaf:Organization ;
+          sh:property [ sh:path foaf:name ; sh:minCount 1 ] ]
+        [ sh:class foaf:Person ;
+          sh:property [ sh:path foaf:name ; sh:minCount 1 ] ;
+          sh:property [ sh:path org:memberOf ; sh:minCount 1 ; sh:node cdhs:NamedOrganizationShape ] ]
+    ) ;
+    sh:message "contact: an organization, or a person with name and organization." .
+
+cdhs:NamedOrganizationShape
+    a sh:NodeShape ;
+    sh:class foaf:Organization ;
+    sh:property [ sh:path foaf:name ; sh:minCount 1 ] .
+
+cdhs:ContactPointShape
+    a sh:NodeShape ;
+    sh:targetObjectsOf dcat:contactPoint ;
+    sh:or (
+        [ sh:path vcard:fn ; sh:minCount 1 ]
+        [ sh:path vcard:organization-name ; sh:minCount 1 ]
+    ) .
+
+# --- Distributions (data[]) ---------------------------------------------------
+
+cdhs:DistributionShape
+    a sh:NodeShape ;
+    sh:targetClass dcat:Distribution ;
+    sh:property [
+        sh:path dcterms:identifier ;       # name
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "data[].name: required." ;
+    ] , [
+        sh:path dcat:byteSize ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:nonNegativeInteger ;
+    ] , [
+        sh:path dcat:mediaType ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+    ] , [
+        sh:path spdx:checksum ;
+        sh:maxCount 1 ;
+        sh:node cdhs:ChecksumShape ;
+    ] ;
+    # locations: required unless the files are listed by a file index.
+    sh:or (
+        [ sh:path dcat:downloadURL ; sh:minCount 1 ]
+        [ sh:path dcat:accessURL ; sh:minCount 1 ]
+        [ sh:path <http://www.iana.org/assignments/relation/index> ; sh:minCount 1 ]
+    ) ;
+    sh:message "data[]: a location, or a file index." .
+
+cdhs:ChecksumShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path spdx:algorithm ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( spdx:checksumAlgorithm_md5 spdx:checksumAlgorithm_sha1
+                spdx:checksumAlgorithm_sha256 spdx:checksumAlgorithm_sha512 ) ;
+    ] , [
+        sh:path spdx:checksumValue ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:hexBinary ;
+    ] .
+
+# --- Spatial and temporal -----------------------------------------------------
+
+cdhs:LocationShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path dcat:bbox ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype geosparql:wktLiteral ;
+    ] .
+
+# Dates keep the precision they were written in.
+cdhs:PeriodOfTimeShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path dcat:startDate ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:gYear ] [ sh:datatype xsd:gYearMonth ]
+                [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        sh:message "temporal: a start (or single) date, as a year, month, day, or instant." ;
+    ] , [
+        sh:path dcat:endDate ;             # absent on an open-ended series
+        sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:gYear ] [ sh:datatype xsd:gYearMonth ]
+                [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+    ] .
+
+# --- Provenance ---------------------------------------------------------------
+
+# A processing step has an id and a description. The bias-adjustment,
+# downscaling, and anomaly activities from the climate extension have a type
+# instead of an id.
+cdhs:ActivityShape
+    a sh:NodeShape ;
+    sh:targetClass prov:Activity ;
+    sh:or (
+        [ sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ] ;
+          sh:property [ sh:path dcterms:description ; sh:minCount 1 ] ]
+        [ sh:path dcterms:type ; sh:minCount 1 ]
+    ) ;
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+    ] ;
+    sh:message "processing: a step needs an id and a description." .
+
+# --- Data dictionary ----------------------------------------------------------
+
+cdhs:RecordSetShape
+    a sh:NodeShape ;
+    sh:targetClass cr:RecordSet ;
+    sh:property [
+        sh:path schema:name ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "structures[].name: required." ;
+    ] , [
+        sh:path cr:field ;
+        sh:minCount 1 ;
+        sh:class cr:Field ;
+    ] .
+
+# Every dimension and variable has a name and a description.
+cdhs:FieldShape
+    a sh:NodeShape ;
+    sh:targetClass cr:Field ;
+    sh:property [
+        sh:path schema:name ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "dimensions[] and variables[]: name is required." ;
+    ] , [
+        sh:path schema:description ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "dimensions[] and variables[]: description is required." ;
+    ] , [
+        sh:path cr:dataType ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+    ] , [
+        sh:path schema:unitText ;
+        sh:maxCount 1 ;
+    ] , [
+        sh:path cdh:nodata ;
+        sh:maxCount 1 ;
+    ] , [
+        sh:path qb:codeList ;
+        sh:maxCount 1 ;
+        sh:node cdhs:CodeListShape ;
+    ] ;
+    sh:xone (
+        [ sh:class qb:DimensionProperty ]
+        [ sh:class qb:MeasureProperty ]
+    ) ;
+    sh:message "A field is either a dimension or a variable." .
+
+cdhs:DimensionShape
+    a sh:NodeShape ;
+    sh:targetClass qb:DimensionProperty ;
+    sh:property [
+        sh:path cdh:axis ;
+        sh:maxCount 1 ;
+        sh:in ( cdh:X cdh:Y cdh:XY cdh:Z cdh:T cdh:Location ) ;
+    ] , [
+        sh:path cdh:step ;
+        sh:maxCount 1 ;
+        sh:or ( [ sh:datatype xsd:duration ] [ sh:datatype xsd:decimal ] [ sh:datatype xsd:double ] ) ;
+    ] ;
+    # step and extent belong to temporal and horizontal axes only.
+    sh:or (
+        [ sh:path cdh:step ; sh:maxCount 0 ]
+        [ sh:path cdh:axis ; sh:in ( cdh:T cdh:X cdh:Y cdh:XY ) ; sh:minCount 1 ]
+    ) ;
+    sh:message "step: only on a temporal or horizontal axis." .
+
+cdhs:VariableShape
+    a sh:NodeShape ;
+    sh:targetClass qb:MeasureProperty ;
+    sh:property [
+        sh:path cdh:axis ;
+        sh:maxCount 0 ;
+        sh:message "A variable has no axis role." ;
+    ] .
+
+# categories, and coded dimension values.
+cdhs:CodeListShape
+    a sh:NodeShape ;
+    sh:class skos:ConceptScheme ;
+    sh:property [
+        sh:path [ sh:inversePath skos:inScheme ] ;
+        sh:minCount 1 ;
+        sh:node cdhs:CodeShape ;
+    ] .
+
+cdhs:CodeShape
+    a sh:NodeShape ;
+    sh:property [
+        sh:path skos:notation ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "categories[].value: required." ;
+    ] , [
+        sh:path skos:prefLabel ;
+        sh:maxCount 1 ;
+    ] .

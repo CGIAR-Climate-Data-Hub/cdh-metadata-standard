@@ -63,15 +63,16 @@ via Croissant `references`), not in a namespace.
 
 `cdh:` terms live at `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#`, beside
 the standard's versioned schemas. A `cdh:` term is used where an existing term is missing or would
-misstate the field, not merely where one is approximate. There are four, all for the data
-dictionary:
+misstate the field, not merely where one is approximate. There are five: four for the data
+dictionary and one for file templates:
 
-| Term         | Meaning                                                                          |
-| ------------ | -------------------------------------------------------------------------------- |
-| `cdh:axis`   | A dimension's role: `cdh:X`, `cdh:Y`, `cdh:XY`, `cdh:Z`, `cdh:T`, `cdh:Location` |
-| `cdh:step`   | Spacing between consecutive values of a regular axis                             |
-| `cdh:values` | Ordered numeric values along a dimension                                         |
-| `cdh:nodata` | A variable's fill value for missing data, as stored                              |
+| Term               | Meaning                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `cdh:axis`         | A dimension's role: `cdh:X`, `cdh:Y`, `cdh:XY`, `cdh:Z`, `cdh:T`, `cdh:Location` |
+| `cdh:step`         | Spacing between consecutive values of a regular axis                             |
+| `cdh:values`       | Ordered numeric values along a dimension                                         |
+| `cdh:nodata`       | A variable's fill value for missing data, as stored                              |
+| `cdh:hrefTemplate` | Links a distribution to the `hydra:IriTemplate` its file paths follow            |
 
 The namespace carries no version number. Every term is marked `vs:term_status "unstable"` (the W3C
 term-status vocabulary): it may change or be removed, and others should not build on it. A term that
@@ -94,9 +95,9 @@ so a publishing catalog needs a separate IRI per release.
 | ----------------------------- | ------------------------------------------------------------------------- |
 | A record (the metadata)       | `dcat:CatalogRecord`, `foaf:primaryTopic` the resource                    |
 | `resource_type: dataset`      | `dcat:Dataset`, `schema:Dataset`                                          |
-| `resource_type: service`      | `dcat:DataService`, `schema:WebAPI`                                       |
-| `resource_type: software`     | `dcat:Resource`, `schema:SoftwareSourceCode`                              |
-| `resource_type: document`     | `dcat:Resource`, `foaf:Document`, `schema:DigitalDocument`                |
+| `resource_type: service`      | `dcat:DataService`, `schema:Service`                                      |
+| `resource_type: software`     | `dcat:Resource`, `schema:SoftwareApplication`                             |
+| `resource_type: document`     | `dcat:Resource`, `foaf:Document`, `schema:CreativeWork`                   |
 | `data[]` entry                | `dcat:Distribution`, `schema:DataDownload` / `cr:FileObject`              |
 | `structures[]` entry          | `cr:RecordSet`                                                            |
 | `dimensions[]`, `variables[]` | `cr:Field`                                                                |
@@ -196,21 +197,21 @@ authority list before publication.
 
 ### 3.5 Distributions and assets
 
-| CDH                    | DCAT / RDF                                                                                                                                                                                                                                                                        | schema.org / Croissant      | Status |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------ |
-| `data[]`               | `dcat:distribution`                                                                                                                                                                                                                                                               | `schema:distribution`       | Clean  |
-| `data[].name`          | `dcterms:identifier`                                                                                                                                                                                                                                                              | `schema:name`               | Clean  |
-| `data[].description`   | `dcterms:description`                                                                                                                                                                                                                                                             | `schema:description`        | Clean  |
-| `data[].locations[]`   | the first: `dcat:downloadURL` for a file, `dcat:accessURL` for a directory, store or service; each further location: also `dcat:downloadURL`/`dcat:accessURL`, and the first URL `iana:duplicate` it                                                                              | `schema:contentUrl` (first) | Close  |
-| `data[].media_type`    | `dcat:mediaType` the IANA IRI when registered, else `dcterms:format` as text                                                                                                                                                                                                      | `schema:encodingFormat`     | Clean  |
-| `data[].file_size`     | `dcat:byteSize` in bytes                                                                                                                                                                                                                                                          | `schema:contentSize`        | Clean  |
-| `data[].checksum`      | `spdx:checksum` with `spdx:algorithm` and `spdx:checksumValue`                                                                                                                                                                                                                    | `cr:md5` / `sc:sha256`      | Clean  |
-| `data[].structures[]`  | the record sets whose fields have `cr:source` this distribution                                                                                                                                                                                                                   | `cr:source`                 | Clean  |
-| `data[].spatial`       | `dcterms:spatial` on the distribution, as 3.3                                                                                                                                                                                                                                     | -                           | Clean  |
-| `data[].href_template` | `hydra:IriTemplate` with `hydra:template` (RFC 6570), `hydra:resolveRelativeUsing` the location, and one `hydra:mapping` per token to its dimension field                                                                                                                         | -                           | Close  |
-| `data[].file_index[]`  | `iana:index` a `dcat:Distribution` with `dcterms:conformsTo` the index format's specification URL                                                                                                                                                                                 | -                           | Close  |
-| `file_index[].format`  | `dcterms:conformsTo` the format's specification URL: stac-geoparquet, GTI, VRT, kerchunk, Icechunk, and for `cdh-inventory` its section of this standard (`https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/standard.md#file-indexes-file_index`) | -                           | Clean  |
-| `additional_assets[]`  | by role, below                                                                                                                                                                                                                                                                    |                             |        |
+| CDH                    | DCAT / RDF                                                                                                                                                                                                                                                                                                                | schema.org / Croissant      | Status |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------ |
+| `data[]`               | `dcat:distribution`                                                                                                                                                                                                                                                                                                       | `schema:distribution`       | Clean  |
+| `data[].name`          | `dcterms:identifier`                                                                                                                                                                                                                                                                                                      | `schema:name`               | Clean  |
+| `data[].description`   | `dcterms:description`                                                                                                                                                                                                                                                                                                     | `schema:description`        | Clean  |
+| `data[].locations[]`   | the first: `dcat:downloadURL` for a file, `dcat:accessURL` for a directory, store or service; each further location: also `dcat:downloadURL`/`dcat:accessURL`, and the first URL `iana:duplicate` it                                                                                                                      | `schema:contentUrl` (first) | Close  |
+| `data[].media_type`    | `dcat:mediaType` the IANA IRI when registered, else `dcterms:format` as text                                                                                                                                                                                                                                              | `schema:encodingFormat`     | Clean  |
+| `data[].file_size`     | `dcat:byteSize` in bytes                                                                                                                                                                                                                                                                                                  | `schema:contentSize`        | Clean  |
+| `data[].checksum`      | `spdx:checksum` with `spdx:algorithm` and `spdx:checksumValue`                                                                                                                                                                                                                                                            | `cr:md5` / `sc:sha256`      | Clean  |
+| `data[].structures[]`  | the record sets whose fields have `cr:source` this distribution                                                                                                                                                                                                                                                           | `cr:source`                 | Clean  |
+| `data[].spatial`       | `dcterms:spatial` on the distribution, as 3.3                                                                                                                                                                                                                                                                             | -                           | Clean  |
+| `data[].href_template` | `cdh:hrefTemplate` a `hydra:IriTemplate`, with `hydra:template` the template (RFC 6570), `hydra:resolveRelativeUsing` the location, and one `hydra:mapping` per dimension token to its field. Hydra describes the template but has no property linking a distribution to one (`hydra:search` is for querying collections) | -                           | cdh    |
+| `data[].file_index[]`  | `iana:index` a `dcat:Distribution` with `dcterms:conformsTo` the index format's specification URL                                                                                                                                                                                                                         | -                           | Close  |
+| `file_index[].format`  | `dcterms:conformsTo` the format's specification URL: stac-geoparquet, GTI, VRT, kerchunk, Icechunk, and for `cdh-inventory` its section of this standard (`https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/standard.md#file-indexes-file_index`)                                         | -                           | Clean  |
+| `additional_assets[]`  | by role, below                                                                                                                                                                                                                                                                                                            |                             |        |
 
 `additional_assets[]` map by role. An asset with several roles gets each mapping.
 
@@ -317,17 +318,32 @@ keywords, the same pattern as `processing[]`.
 - **Climate.** CMIP terms are WCRP universe IRIs; bias adjustment and downscaling are PROV
   activities typed with GCMD keywords. `baseline` is an anomaly-calculation activity that used a
   baseline climatology, in SWEET's Baseline role.
-- **Four terms of our own,** for the data dictionary (section 1.1). Existing options were tried
-  first: `csvw:null` matches text in a table cell rather than a band's numeric fill value; the QB4ST
-  working note's `crsaxis` and `resolution` are free strings with no place-key role, from an
-  unmaintained note; and a SKOS code list loses the order of numeric levels.
+- **Five terms of our own** (section 1.1). Hydra describes a file template but cannot link one to a
+  distribution. Existing options were tried first: `csvw:null` matches text in a table cell rather
+  than a band's numeric fill value; the QB4ST working note's `crsaxis` and `resolution` are free
+  strings with no place-key role, from an unmaintained note; and a SKOS code list loses the order of
+  numeric levels.
 - **Left out of the linked data:** the primary domain (it only places a record in the Hub's STAC
   catalog) and the complex number types, which no vocabulary defines.
 
-## 6. Not yet done
+## 6. Validation
+
+[`encodings/rdf/shapes.ttl`](./encodings/rdf/shapes.ttl) holds SHACL shapes for the requirement
+levels: required fields are violations, recommended ones warnings. They check the DCAT-side terms
+only; the schema.org equivalents are not required. The CDH profile rules (version, a maintainer, a
+CDH domain) are a separate shape, so another catalog adopting the core can leave it out. Checking
+the domain needs the CDH domain vocabulary loaded beside the record.
+
+[`encodings/rdf/examples/mapspam2020.ttl`](./encodings/rdf/examples/mapspam2020.ttl) is the MapSPAM
+example record written by hand as linked data, and conforms to the shapes:
+
+```sh
+uvx pyshacl -s spec/encodings/rdf/shapes.ttl spec/encodings/rdf/examples/mapspam2020.ttl
+```
+
+## 7. Not yet done
 
 - JSON-LD context (`encodings/rdf/context.jsonld`) to read CDH records directly as linked data.
-- SHACL shapes (`encodings/rdf/shapes.ttl`) for the requirement levels.
 - `cdh:` term definitions (`encodings/rdf/cdh.ttl`), each marked unstable.
 - The CDH vocabularies as SKOS, plus a publish step so `vocab/<scheme>/<id>` resolves on GitHub
   Pages; it does not yet.
