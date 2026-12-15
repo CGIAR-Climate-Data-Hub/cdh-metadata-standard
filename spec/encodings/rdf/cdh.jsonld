@@ -1,0 +1,142 @@
+{
+  "@context": {
+    "cdh": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "qb": "http://purl.org/linked-data/cube#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "vs": "http://www.w3.org/2003/06/sw-vocab-status/ns#",
+    "label": { "@id": "rdfs:label", "@language": "en" },
+    "comment": { "@id": "rdfs:comment", "@language": "en" },
+    "prefLabel": { "@id": "skos:prefLabel", "@language": "en" },
+    "definition": { "@id": "skos:definition", "@language": "en" },
+    "notation": "skos:notation",
+    "status": "vs:term_status",
+    "range": { "@id": "rdfs:range", "@type": "@id" },
+    "isDefinedBy": { "@id": "rdfs:isDefinedBy", "@type": "@id" },
+    "inScheme": { "@id": "skos:inScheme", "@type": "@id" },
+    "seeAlso": { "@id": "rdfs:seeAlso", "@type": "@id" }
+  },
+  "@graph": [
+    {
+      "@id": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns",
+      "@type": "owl:Ontology",
+      "dcterms:title": "Climate Data Hub metadata terms",
+      "dcterms:description": "Terms of the CDH Metadata Application Profile that no existing vocabulary provides. Every term is unstable: it may change or be removed, and others should not build on it.",
+      "owl:versionInfo": "v0.5.0",
+      "seeAlso": "https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/application-profile.md"
+    },
+    {
+      "@id": "cdh:axis",
+      "@type": "rdf:Property",
+      "label": "axis role",
+      "comment": "The role a dimension plays: a horizontal, vertical, or time axis (the CF axis roles), or a key identifying a place. A domain axis, such as crop or scenario, has none.",
+      "range": "skos:Concept",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:AxisRoles",
+      "@type": "skos:ConceptScheme",
+      "prefLabel": "Axis roles",
+      "definition": "The values of cdh:axis.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:X",
+      "@type": "skos:Concept",
+      "prefLabel": "X",
+      "definition": "The horizontal x axis, in the record's coordinate reference system. CF axis X.",
+      "notation": "X",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:Y",
+      "@type": "skos:Concept",
+      "prefLabel": "Y",
+      "definition": "The horizontal y axis, in the record's coordinate reference system. CF axis Y.",
+      "notation": "Y",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:XY",
+      "@type": "skos:Concept",
+      "prefLabel": "XY",
+      "definition": "Both horizontal axes, sharing one spacing and unit, as in a GeoTIFF grid. CF has no single role for this; it is CF axes X and Y together.",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:Z",
+      "@type": "skos:Concept",
+      "prefLabel": "Z",
+      "definition": "A vertical axis: soil depth, height, or pressure level. CF axis Z.",
+      "notation": "Z",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:T",
+      "@type": "skos:Concept",
+      "prefLabel": "T",
+      "definition": "A time axis of ISO 8601 dates or instants. CF axis T.",
+      "notation": "T",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:Location",
+      "@type": "skos:Concept",
+      "prefLabel": "Location",
+      "definition": "A column identifying a place rather than measuring something, such as an admin, basin, station, or H3 cell code. A key, not an axis of space; CF has no equivalent.",
+      "inScheme": "cdh:AxisRoles",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:step",
+      "@type": "rdf:Property",
+      "label": "step",
+      "comment": "Spacing between consecutive values of a regular axis: an xsd:duration on a time axis, a number in the dimension's unit on a horizontal axis. It is not how long a value lasts.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:values",
+      "@type": "rdf:Property",
+      "label": "values",
+      "comment": "The numeric values along a dimension, in order, such as soil-depth levels. Coded values use qb:codeList instead.",
+      "range": "rdf:List",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:nodata",
+      "@type": "rdf:Property",
+      "label": "nodata",
+      "comment": "The fill value a variable stores for missing data, as a number (NaN as \"NaN\"^^xsd:double). Unlike csvw:null, it is a stored value, not text matched in a table cell.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:hrefTemplate",
+      "@type": "rdf:Property",
+      "label": "href template",
+      "comment": "Links a distribution to the hydra:IriTemplate its file paths follow, one file per rendered path. Hydra describes templates but has no property for this link.",
+      "range": "hydra:IriTemplate",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    }
+  ]
+}

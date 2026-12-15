@@ -74,6 +74,11 @@ dictionary and one for file templates:
 | `cdh:nodata`       | A variable's fill value for missing data, as stored                              |
 | `cdh:hrefTemplate` | Links a distribution to the `hydra:IriTemplate` its file paths follow            |
 
+The terms are defined in [`encodings/rdf/cdh.jsonld`](./encodings/rdf/cdh.jsonld). On each full
+release it is published, with a page generated from it, at the unversioned namespace address, so a
+term IRI such as `…/ns#axis` opens its definition. `npm run check-ns` fails if a term lacks a label,
+definition, or status, or if a `cdh:` term used here, in the shapes, or in an example is undefined.
+
 The namespace carries no version number. Every term is marked `vs:term_status "unstable"` (the W3C
 term-status vocabulary): it may change or be removed, and others should not build on it. A term that
 settles is marked `"stable"`; from then on its meaning never changes, and a different meaning gets a
@@ -344,7 +349,6 @@ uvx pyshacl -s spec/encodings/rdf/shapes.ttl spec/encodings/rdf/examples/mapspam
 ## 7. Not yet done
 
 - JSON-LD context (`encodings/rdf/context.jsonld`) to read CDH records directly as linked data.
-- `cdh:` term definitions (`encodings/rdf/cdh.ttl`), each marked unstable.
 - The CDH vocabularies as SKOS, plus a publish step so `vocab/<scheme>/<id>` resolves on GitHub
   Pages; it does not yet.
 - A test that every schema field has a row here.

@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// Build the page the cdh: namespace resolves to, from the term definitions in
+// spec/encodings/rdf/cdh.jsonld. GitHub Pages cannot negotiate content, so a
+// term IRI such as …/ns#axis opens this HTML page at the term's anchor, and the
+// JSON-LD is published beside it for machines.
+//
+// Usage:
+//   node scripts/build-ns-page.js <out.html>   # write the page
+//   node scripts/build-ns-page.js --check      # check the definitions only
+//
+// Both fail if a term lacks a label, a definition, or a status, or if a cdh:
+// term used in the application profile, shapes, or examples is not defined.
+
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const RDF_DIR = resolve(ROOT, "spec/encodings/rdf");
+const SOURCE = resolve(RDF_DIR, "cdh.jsonld");
+
+const { "@graph": graph } = JSON.parse(readFileSync(SOURCE, "utf-8"));
+const ontology = graph.find((node) => node["@type"] === "owl:Ontology");
+const terms = graph.filter((node) => node !== ontology);
+
+const problems = [];
+for (const term of terms) {
+  const id = term["@id"];
+  if (!(term.label || term.prefLabel)) problems.push(`${id}: no label`);
+  if (!(term.comment || term.definition)) problems.push(`${id}: no definition`);
+  if (!term.status) problems.push(`${id}: no status`);
+}
+
+// Terms are only ever cited as cdh:<name>; any such name must be defined.
+const defined = new Set(terms.map((term) => term["@id"]));
+const users = [
+  resolve(ROOT, "spec/application-profile.md"),
+  resolve(RDF_DIR, "shapes.ttl"),
+  ...readdirSync(resolve(RDF_DIR, "examples")).map((name) => resolve(RDF_DIR, "examples", name)),
+];
+for (const file of users) {
+  for (const [used] of readFileSync(file, "utf-8").matchAll(/\bcdh:[A-Za-z][A-Za-z0-9]*/g)) {
+    if (!defined.has(used))
+      problems.push(`${file.replace(ROOT + "/", "")}: ${used} is not defined`);
+  }
+}
+
+if (problems.length) {
+  console.error(`${SOURCE.replace(ROOT + "/", "")}:`);
+  for (const problem of [...new Set(problems)]) console.error(`  ${problem}`);
+  process.exit(1);
+}
+
+if (process.argv.includes("--check")) {
+  console.log(`cdh.jsonld: ${terms.length} terms defined; every cdh: term in use is defined.`);
+  process.exit(0);
+}
+
+const out = process.argv[2];
+if (!out) {
+  console.error("usage: build-ns-page.js <out.html> | --check");
+  process.exit(2);
+}
+
+const escape = (text) =>
+  String(text).replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
+const name = (id) => id.replace(/^cdh:/, "");
+
+const rows = terms
+  .map((term) => {
+    const kind = term["@type"].replace(/^(rdf|skos):/, "");
+    const range = term.range ? `<p>Range: <code>${escape(term.range)}</code></p>` : "";
+    const scheme = term.inScheme
+      ? `<p>In scheme: <a href="#${name(term.inScheme)}">${escape(term.inScheme)}</a></p>`
+      : "";
+    return `<section id="${name(term["@id"])}">
+  <h2><code>${escape(term["@id"])}</code> <small>${escape(kind)}, ${escape(term.status)}</small></h2>
+  <p><strong>${escape(term.label || term.prefLabel)}</strong>: ${escape(term.comment || term.definition)}</p>
+  ${range}${scheme}
+</section>`;
+  })
+  .join("\n");
+
+writeFileSync(
+  out,
+  `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${escape(ontology["dcterms:title"])}</title>
+<link rel="alternate" type="application/ld+json" href="cdh.jsonld">
+<style>body{font-family:system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;line-height:1.5}section{border-top:1px solid #ddd;padding-top:.5rem}small{font-weight:normal;color:#666}</style>
+</head>
+<body>
+<h1>${escape(ontology["dcterms:title"])}</h1>
+<p>${escape(ontology["dcterms:description"])}</p>
+<p>Namespace: <code>https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#</code>.
+Version ${escape(ontology["owl:versionInfo"])}. Machine-readable: <a href="cdh.jsonld">cdh.jsonld</a>.
+Defined by the <a href="${escape(ontology.seeAlso)}">CDH Metadata Application Profile</a>.</p>
+${rows}
+</body>
+</html>
+`,
+);
+console.log(`wrote ${out} (${terms.length} terms)`);

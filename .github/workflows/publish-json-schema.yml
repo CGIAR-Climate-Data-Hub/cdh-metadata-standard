@@ -105,12 +105,29 @@ jobs:
           mkdir -p publish/vocab
           find vocab -maxdepth 1 -type f -name '*.json' -exec cp {} publish/vocab/ \;
 
+          # cdh: term definitions and the page the namespace IRI opens
+          mkdir -p publish/ns
+          cp spec/encodings/rdf/cdh.jsonld publish/ns/
+          node scripts/build-ns-page.js publish/ns/index.html
+
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v3.9.3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: publish
           destination_dir: ${{ github.event.release.tag_name }}
+          keep_files: true
+
+      # The cdh: namespace IRI carries no version, so its terms
+      # (…/cdh-metadata-standard/ns#axis) resolve here, outside any release
+      # directory. Full releases only, as for the vocabularies below.
+      - name: Publish cdh namespace (unversioned)
+        if: ${{ !github.event.release.prerelease }}
+        uses: peaceiris/actions-gh-pages@v3.9.3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: publish/ns
+          destination_dir: ns
           keep_files: true
 
       # Stable, unversioned mirror of the controlled vocabularies. The serialized
