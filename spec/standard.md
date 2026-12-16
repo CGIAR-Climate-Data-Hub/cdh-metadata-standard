@@ -5,7 +5,8 @@ Status: v0.5.0
 This document defines the metadata model used by the Climate Data Hub - the field definitions,
 requirement levels, and rules every Hub record conforms to. The model is self-contained and stands
 on its own, independent of any output format. It is designed to be flexible and extensible for other
-projects and programs. It maps to **STAC**; see [`mapping-stac.md`](./mapping-stac.md).
+projects and programs. It maps to **STAC**; see [`mapping-stac.md`](./mapping-stac.md). Every field
+also has a linked-data term; see [`application-profile.md`](./application-profile.md).
 
 Validated sample records live in [`examples/`](../examples/).
 

@@ -22,10 +22,9 @@ npm install
 
 Useful scripts:
 
-- `npm test`: formatting, markdown lint, schemas, vocabularies, STAC examples, YAML, and negative
-  fixtures.
-- `npm run check`: schemas, vocabularies, bundled profile, STAC examples, YAML, and negative
-  fixtures.
+- `npm test`: formatting, markdown lint, and everything in `npm run check`.
+- `npm run check`: schemas, vocabularies, bundled profile, STAC examples, YAML, negative fixtures,
+  the JSON-LD context, and the namespace and vocabulary pages.
 - `npm run format`: format Markdown, JSON, and YAML.
 - `npm run format-examples`: format the STAC examples, which prettier leaves alone.
 
@@ -56,6 +55,11 @@ prek run --all-files
 Changes to the schema or controlled vocabularies should explain the rationale in the pull request
 description. While the project is pre-1.0, breaking schema changes are allowed but will bump the
 minor version.
+
+A new or renamed field, or a new coded value, also goes in the JSON-LD context
+(`spec/encodings/rdf/context.jsonld`); see
+[application profile, section 4](spec/application-profile.md#4-changing-a-field). `npm test` fails
+until it does.
 
 ## License
 

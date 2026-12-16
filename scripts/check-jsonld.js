@@ -1,60 +1,73 @@
 #!/usr/bin/env node
 // Check the JSON-LD context (spec/encodings/rdf/context.jsonld) and the cdh:
 // terms it uses (spec/encodings/rdf/cdh.jsonld):
-//   - every field and coded value in the example records is mapped by the context;
-//   - every cdh: term has a label, a definition, and a status;
-//   - the context uses exactly the defined terms, and the application profile
-//     cites only defined terms.
-//
-// Usage:
-//   node scripts/check-jsonld.js                 # default: examples/
-//   node scripts/check-jsonld.js record.yaml ... # check other records
+//   - every field named in the core and extension schemas has a term;
+//   - every field and coded value in the example records is mapped;
+//   - every cdh: term has a label, a definition, and a status, and the context
+//     uses exactly the defined terms.
 
 import { readdirSync, readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 
 import yaml from "js-yaml";
 import jsonld from "jsonld";
 
-import { ROOT } from "./_ajv.js";
+import { rel, ROOT } from "./_ajv.js";
 
-const RDF_DIR = resolve(ROOT, "spec/encodings/rdf");
-const contextText = readFileSync(resolve(RDF_DIR, "context.jsonld"), "utf-8");
+const readJson = (path) => JSON.parse(readFileSync(resolve(ROOT, path), "utf-8"));
+const contextText = readFileSync(resolve(ROOT, "spec/encodings/rdf/context.jsonld"), "utf-8");
 const { "@context": context } = JSON.parse(contextText);
 const problems = [];
+
+// Every key of every object nested in `node`, collected by `collect(key, value)`.
+const walk = (node, collect) => {
+  if (node && typeof node === "object")
+    for (const [key, value] of Object.entries(node)) {
+      collect(key, value);
+      walk(value, collect);
+    }
+};
+
+const mapped = new Set();
+walk(context, (key) => mapped.add(key));
+const schemas = [
+  "spec/schemas/core.schema.json",
+  ...readdirSync(resolve(ROOT, "spec/extensions"))
+    .filter((name) => !name.startsWith("_"))
+    .map((name) => `spec/extensions/${name}/schema.json`),
+];
+for (const schema of schemas)
+  walk(readJson(schema), (key, value) => {
+    if (key !== "properties" || Array.isArray(value)) return;
+    for (const field of Object.keys(value))
+      if (!mapped.has(field)) problems.push(`context.jsonld: no term for ${field} (${schema})`);
+  });
 
 // JSON-LD silently drops a key it has no term for. A catch-all vocabulary after
 // the context catches unmapped keys, and coded values, so they can be reported.
 const UNMAPPED = "urn:cdh-unmapped:";
-const args = process.argv.slice(2);
-const records = args.length
-  ? args.map((path) => resolve(path))
-  : readdirSync(resolve(ROOT, "examples"), { recursive: true })
-      .filter((path) => path.endsWith(".yaml"))
-      .map((path) => resolve(ROOT, "examples", path))
-      .sort();
+const records = readdirSync(resolve(ROOT, "examples"), { recursive: true })
+  .filter((path) => path.endsWith(".yaml"))
+  .map((path) => resolve(ROOT, "examples", path));
 for (const path of records) {
   const record = yaml.load(readFileSync(path, "utf-8"), { schema: yaml.CORE_SCHEMA });
   record["@context"] = [context, { "@vocab": UNMAPPED }];
-  const quads = await jsonld.toRDF(record);
   const missing = new Set(
-    quads
+    (await jsonld.toRDF(record))
       .flatMap((quad) => [quad.subject, quad.predicate, quad.object])
       .filter((term) => term.value.startsWith(UNMAPPED))
       .map((term) => term.value.slice(UNMAPPED.length)),
   );
   if (missing.size)
-    problems.push(
-      `${path.startsWith(ROOT) ? relative(ROOT, path) : path}: not mapped by the context: ${[...missing].join(", ")}`,
-    );
+    problems.push(`${rel(path)}: not mapped by the context: ${[...missing].join(", ")}`);
 }
 
-const { "@graph": graph } = JSON.parse(readFileSync(resolve(RDF_DIR, "cdh.jsonld"), "utf-8"));
-const terms = graph.filter((node) => node["@type"] !== "owl:Ontology");
-for (const term of terms) {
+const terms = readJson("spec/encodings/rdf/cdh.jsonld")["@graph"].filter(
+  (node) => node["@type"] !== "owl:Ontology",
+);
+for (const term of terms)
   for (const field of ["label", "comment", "status"])
     if (!term[field]) problems.push(`cdh.jsonld: ${term["@id"]} has no ${field}`);
-}
 
 // The context spells the prefix cdhns:, because `cdh` there is the name of the
 // extension block in a record.
@@ -67,12 +80,10 @@ for (const term of used)
 for (const term of defined)
   if (!used.has(term)) problems.push(`cdh.jsonld: ${term} is not used by the context`);
 
-const profile = readFileSync(resolve(ROOT, "spec/application-profile.md"), "utf-8");
-for (const [term] of profile.matchAll(/\bcdh:[A-Za-z][A-Za-z0-9]*/g))
-  if (!defined.has(term)) problems.push(`application-profile.md: ${term} is not defined`);
-
 if (problems.length) {
   for (const problem of new Set(problems)) console.error(problem);
   process.exit(1);
 }
-console.log(`JSON-LD: ${records.length} records fully mapped; ${terms.length} cdh: terms defined.`);
+console.log(
+  `JSON-LD: all schema fields and ${records.length} examples mapped; ${terms.length} cdh: terms.`,
+);

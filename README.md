@@ -21,6 +21,8 @@ Records are validated against the schema and mapped to STAC.
 ## Mappings
 
 - [STAC mapping](./spec/mapping-stac.md)
+- [Application profile](./spec/application-profile.md) - every field as linked data, through a
+  JSON-LD context.
 
 ## Vocabularies
 

@@ -128,13 +128,12 @@ When a field or a coded value is added or renamed in the JSON Schema:
 
 1. Add it to `context.jsonld`, reusing an existing term where one fits (section 2).
 2. If it needs a `cdh:` term, define it in `cdh.jsonld`.
-3. Add an example record that uses it, if none does.
+3. For a new coded value, make sure an example record uses it.
 
-`npm run check-jsonld`, part of `npm test` and CI, enforces this. It reads every example record
-through the context and fails on any field or coded value the context does not map. It also fails if
-a `cdh:` term lacks a label, definition, or status, if the context uses an undefined term, or if a
-defined term is no longer used. Pass record paths to check other records:
-`node scripts/check-jsonld.js record.yaml`.
+`npm run check-jsonld`, part of `npm test` and CI, enforces this. It fails if a field named in the
+core or extension schemas has no term in the context, or if an example record has a field or coded
+value the context does not map. It also fails if a `cdh:` term lacks a label, definition, or status,
+if the context uses an undefined term, or if a defined term is no longer used.
 
 ## 5. Not yet done
 

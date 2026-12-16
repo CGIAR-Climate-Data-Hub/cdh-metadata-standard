@@ -10,6 +10,20 @@ occur between minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- An application profile ([`spec/application-profile.md`](spec/application-profile.md)): a JSON-LD
+  context (`spec/encodings/rdf/context.jsonld`) that reads any CDH record as linked data without
+  changing it. Fields map to DCAT, Dublin Core, schema.org, Croissant, PROV, Data Cube, CSVW, and
+  SKOS terms; coded values map to EU, INSPIRE, IANA, Croissant, and WCRP lists.
+- A `cdh:` namespace (`https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#`) for the
+  30 terms no existing vocabulary provides, all marked unstable, defined in
+  `spec/encodings/rdf/cdh.jsonld` and published as a page on each full release.
+- Each vocabulary is published on each full release as a page (`…/vocab/domain`, one section per
+  value) and as SKOS JSON-LD (`…/vocab/domain.jsonld`), with `skos:broader` and `skos:exactMatch` to
+  AGROVOC, FAO, and schema.org where recorded.
+- `npm run check-jsonld` fails when a schema field or example value has no term in the context.
+
 ## [0.5.0] - 2026-10-14
 
 ### Changed
