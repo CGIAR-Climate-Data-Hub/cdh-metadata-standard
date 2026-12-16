@@ -8,9 +8,9 @@
 //   node scripts/build-ns-page.js <out.html>   # write the page
 //   node scripts/build-ns-page.js --check      # check the definitions only
 //
-// Both fail if a term lacks a label, a definition, or a status, or if a cdh:
-// term used by the JSON-LD context, the shapes, or the application profile is
-// not defined.
+// Both fail if a term lacks a label, a definition, or a status, if the JSON-LD
+// context uses a term that is not defined or a defined term goes unused, or if
+// the application profile cites an undefined term.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -32,41 +32,21 @@ for (const term of terms) {
   if (!term.status) problems.push(`${id}: no status`);
 }
 
-// Terms are cited as cdh:<name> everywhere but the context, which spells the
-// prefix cdhns: because its `cdh` term is the extension block.
+// The context must use exactly the defined terms. It spells the prefix cdhns:,
+// because `cdh` there is the name of the extension block in a record.
 const defined = new Set(terms.map((term) => term["@id"]));
-const used = [];
-for (const file of [
-  "spec/application-profile.md",
-  RDF_DIR + "/shapes.ttl",
-  RDF_DIR + "/cdh-profile.ttl",
-]) {
-  for (const [term] of readFileSync(resolve(ROOT, file), "utf-8").matchAll(
-    /\bcdh:[A-Za-z][A-Za-z0-9]*/g,
-  ))
-    used.push([file, term]);
-}
-const contextFile = resolve(RDF_DIR, "context.jsonld");
-const contextText = readFileSync(contextFile, "utf-8");
-for (const [, name] of contextText.matchAll(/"cdhns:([A-Za-z][A-Za-z0-9]*)"/g))
-  used.push([contextFile, `cdh:${name}`]);
+const context = readFileSync(resolve(RDF_DIR, "context.jsonld"), "utf-8");
+const inContext = new Set(
+  [...context.matchAll(/"cdhns:([A-Za-z][A-Za-z0-9]*)"/g)].map(([, name]) => `cdh:${name}`),
+);
+for (const term of inContext)
+  if (!defined.has(term)) problems.push(`context.jsonld: ${term} is not defined`);
+for (const term of defined)
+  if (!inContext.has(term)) problems.push(`${term} is defined but the context does not use it`);
 
-// A data_type value the context does not map falls through to a cdh: term.
-const findKey = (node, key) =>
-  node && typeof node === "object"
-    ? (node[key] ??
-      Object.values(node)
-        .map((child) => findKey(child, key))
-        .find(Boolean))
-    : undefined;
-const dataTypeMap = findKey(JSON.parse(contextText), "data_type")["@context"];
-const schema = JSON.parse(readFileSync(resolve(ROOT, "spec/schemas/core.schema.json"), "utf-8"));
-for (const value of schema.$defs.dataType.enum)
-  if (!(value in dataTypeMap)) used.push([contextFile, `cdh:${value}`]);
-
-for (const [file, term] of used) {
-  if (!defined.has(term)) problems.push(`${file.replace(ROOT + "/", "")}: ${term} is not defined`);
-}
+const profile = readFileSync(resolve(ROOT, "spec/application-profile.md"), "utf-8");
+for (const [term] of profile.matchAll(/\bcdh:[A-Za-z][A-Za-z0-9]*/g))
+  if (!defined.has(term)) problems.push(`application-profile.md: ${term} is not defined`);
 
 if (problems.length) {
   console.error(`${SOURCE.replace(ROOT + "/", "")}:`);
@@ -75,7 +55,7 @@ if (problems.length) {
 }
 
 if (process.argv.includes("--check")) {
-  console.log(`cdh.jsonld: ${terms.length} terms defined; every cdh: term in use is defined.`);
+  console.log(`cdh.jsonld: ${terms.length} terms defined; each one used by the context.`);
   process.exit(0);
 }
 

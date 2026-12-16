@@ -23,9 +23,9 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # Read every example as linked data through the JSON-LD context: fails on a
-  # field the context does not map, or a record the SHACL shapes reject. Python,
-  # so it runs apart from the Node suite.
+  # Read every example as linked data through the JSON-LD context: fails on any
+  # field or coded value the context does not map. Python, so it runs apart from
+  # the Node suite.
   linked-data:
     runs-on: ubuntu-latest
     steps:

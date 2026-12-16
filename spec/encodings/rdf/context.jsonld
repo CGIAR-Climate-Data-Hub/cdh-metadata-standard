@@ -3,12 +3,10 @@
     "@version": 1.1,
 
     "cdhns": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
-    "cdhvocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/",
     "cr": "http://mlcommons.org/croissant/",
     "csvw": "http://www.w3.org/ns/csvw#",
     "dcat": "http://www.w3.org/ns/dcat#",
     "dcterms": "http://purl.org/dc/terms/",
-    "foaf": "http://xmlns.com/foaf/0.1/",
     "geojson": "https://purl.org/geojson/vocab#",
     "iana": "http://www.iana.org/assignments/relation/",
     "owl": "http://www.w3.org/2002/07/owl#",
@@ -150,7 +148,6 @@
           "@id": "dcterms:accrualPeriodicity",
           "@type": "@vocab",
           "@context": {
-            "@vocab": "http://publications.europa.eu/resource/authority/frequency/",
             "daily": "http://publications.europa.eu/resource/authority/frequency/DAILY",
             "weekly": "http://publications.europa.eu/resource/authority/frequency/WEEKLY",
             "monthly": "http://publications.europa.eu/resource/authority/frequency/MONTHLY",
@@ -267,7 +264,6 @@
           "@id": "cr:dataType",
           "@type": "@vocab",
           "@context": {
-            "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
             "int8": "cr:Int8",
             "int16": "cr:Int16",
             "int32": "cr:Int32",
@@ -286,7 +282,14 @@
             "string": "schema:Text",
             "date": "schema:Date",
             "time": "schema:Time",
-            "datetime": "schema:DateTime"
+            "datetime": "schema:DateTime",
+            "cint16": "cdhns:cint16",
+            "cint32": "cdhns:cint32",
+            "cfloat32": "cdhns:cfloat32",
+            "cfloat64": "cdhns:cfloat64",
+            "binary": "cdhns:binary",
+            "array": "cdhns:array",
+            "other": "cdhns:other"
           }
         },
         "categories": {
