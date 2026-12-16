@@ -23,6 +23,16 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Read every example as linked data through the JSON-LD context: fails on a
+  # field the context does not map, or a record the SHACL shapes reject. Python,
+  # so it runs apart from the Node suite.
+  linked-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run scripts/check_jsonld.py
+
   # Validate this repo's own examples via the reusable workflow, so the
   # reusable surface is exercised on every push to main.
   records:

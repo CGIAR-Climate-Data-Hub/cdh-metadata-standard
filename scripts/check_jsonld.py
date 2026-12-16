@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyld==3.3.0", "pyshacl==0.40.2", "pyyaml==6.0.5", "rdflib==7.6.0"]
+# ///
 """Read every example record as linked data and check it against the SHACL shapes.
 
 Each YAML record is given the JSON-LD context (spec/encodings/rdf/context.jsonld),
@@ -7,7 +11,7 @@ silently drops unmapped keys, so the check adds a catch-all vocabulary and repor
 anything that lands in it.
 
 Run with:
-    uvx --with pyld --with pyshacl --with pyyaml python scripts/check_jsonld.py [record.yaml ...]
+    uv run scripts/check_jsonld.py [record.yaml ...]
 """
 
 import json

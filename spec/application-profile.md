@@ -252,13 +252,13 @@ version, a maintainer, a CDH domain), so another catalog adopting the core can l
 context does not map, and validates the result against both shape files:
 
 ```sh
-uvx --with pyld --with pyshacl --with pyyaml python scripts/check_jsonld.py
+uv run scripts/check_jsonld.py
 ```
 
-Pass record paths to check other records. Every example record passes.
+Pass record paths to check other records. Every example record passes, and the `Validate` workflow
+runs the check on every pull request.
 
 ## 7. Not yet done
 
 - Publish the CDH vocabularies as SKOS so `vocab/{scheme}/{id}` resolves, with `skos:exactMatch` to
   AGROVOC, UN M49, and the WCRP universe.
-- Run `check_jsonld.py` in CI. It needs Python, which the Node-based checks do not.
