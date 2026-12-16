@@ -98,7 +98,7 @@ jobs:
           # Cross-field checks the schema cannot express, pinned to this release
           mirror spec/checks publish/checks
 
-          # Output encodings (STAC extension schema + examples), same release tag
+          # Output encodings (STAC extension schema, JSON-LD context, SHACL shapes), same release tag
           mirror spec/encodings publish/encodings
 
           # Source controlled vocabularies (the concept lists themselves)

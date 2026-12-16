@@ -1,0 +1,378 @@
+{
+  "@context": {
+    "@version": 1.1,
+
+    "cdhns": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
+    "cdhvocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/",
+    "cr": "http://mlcommons.org/croissant/",
+    "csvw": "http://www.w3.org/ns/csvw#",
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+    "geojson": "https://purl.org/geojson/vocab#",
+    "iana": "http://www.iana.org/assignments/relation/",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "qb": "http://purl.org/linked-data/cube#",
+    "rai": "http://mlcommons.org/croissant/RAI/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "schema": "https://schema.org/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "vcard": "http://www.w3.org/2006/vcard/ns#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "EPSG": "http://www.opengis.net/def/crs/EPSG/0/",
+    "ESRI": "http://www.opengis.net/def/crs/ESRI/0/",
+
+    "cdh_schema_version": "cdhns:schemaVersion",
+    "extensions": { "@id": "cdhns:extension", "@type": "@id" },
+    "id": "dcterms:identifier",
+    "title": "dcterms:title",
+    "description": "dcterms:description",
+    "note": "rai:dataLimitations",
+    "license": "dcterms:license",
+    "attribution": "schema:creditText",
+    "access": {
+      "@id": "dcterms:accessRights",
+      "@type": "@vocab",
+      "@context": {
+        "public": "http://publications.europa.eu/resource/authority/access-right/PUBLIC",
+        "restricted": "http://publications.europa.eu/resource/authority/access-right/RESTRICTED",
+        "non-public": "http://publications.europa.eu/resource/authority/access-right/NON_PUBLIC"
+      }
+    },
+    "access_note": "schema:conditionsOfAccess",
+    "resource_type": {
+      "@id": "rdf:type",
+      "@type": "@vocab",
+      "@context": {
+        "dataset": "dcat:Dataset",
+        "service": "dcat:DataService",
+        "software": "schema:SoftwareApplication",
+        "document": "schema:CreativeWork"
+      }
+    },
+    "keywords": {
+      "@id": "schema:keywords",
+      "@context": {
+        "term": "schema:name",
+        "scheme": { "@id": "schema:inDefinedTermSet", "@type": "@id" },
+        "uri": "@id",
+        "description": "schema:description"
+      }
+    },
+    "created": "cdhns:recordCreated",
+    "updated": "cdhns:recordUpdated",
+    "version": "dcat:version",
+    "previous_version": "cdhns:previousVersion",
+    "deprecated": "owl:deprecated",
+    "parent": "cdhns:parent",
+    "series": {
+      "@id": "dcterms:isPartOf",
+      "@context": {
+        "name": "schema:name",
+        "url": { "@id": "schema:url", "@type": "@id" }
+      }
+    },
+
+    "contact": {
+      "@id": "prov:qualifiedAttribution",
+      "@context": {
+        "name": "vcard:fn",
+        "organization": "vcard:organization-name",
+        "email": "schema:email",
+        "url": { "@id": "vcard:hasURL", "@type": "@id" },
+        "orcid": { "@id": "dcterms:identifier", "@type": "@id" },
+        "ror": { "@id": "dcterms:identifier", "@type": "@id" },
+        "roles": {
+          "@id": "dcat:hadRole",
+          "@type": "@vocab",
+          "@context": {
+            "licensor": "http://inspire.ec.europa.eu/metadata-codelist/ResponsiblePartyRole/owner",
+            "producer": "http://inspire.ec.europa.eu/metadata-codelist/ResponsiblePartyRole/originator",
+            "processor": "http://inspire.ec.europa.eu/metadata-codelist/ResponsiblePartyRole/processor",
+            "point-of-contact": "http://inspire.ec.europa.eu/metadata-codelist/ResponsiblePartyRole/pointOfContact",
+            "maintainer": "http://inspire.ec.europa.eu/metadata-codelist/ResponsiblePartyRole/custodian"
+          }
+        }
+      }
+    },
+    "citation": {
+      "@id": "iana:cite-as",
+      "@context": {
+        "title": "schema:name",
+        "authors": {
+          "@id": "schema:author",
+          "@container": "@list",
+          "@context": {
+            "family": "schema:familyName",
+            "given": "schema:givenName",
+            "organization": "schema:name",
+            "orcid": "@id",
+            "ror": "@id"
+          }
+        },
+        "date": "schema:datePublished",
+        "publisher": "schema:publisher",
+        "url": { "@id": "schema:url", "@type": "@id" }
+      }
+    },
+    "doi": {
+      "@id": "schema:identifier",
+      "@type": "@vocab",
+      "@context": { "@vocab": "https://doi.org/" }
+    },
+    "related_publications": "dcterms:isReferencedBy",
+    "funding": {
+      "@id": "schema:funding",
+      "@context": {
+        "name": "schema:name",
+        "url": { "@id": "schema:url", "@type": "@id" }
+      }
+    },
+
+    "spatial": "@nest",
+    "bbox": { "@id": "geojson:bbox", "@container": "@list" },
+    "geography": {
+      "@id": "dcterms:spatial",
+      "@type": "@vocab",
+      "@context": {
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/geography/"
+      }
+    },
+    "crs": { "@id": "dcterms:conformsTo", "@type": "@id" },
+    "temporal": {
+      "@id": "dcterms:temporal",
+      "@context": {
+        "date": "dcterms:date",
+        "start_date": "dcat:startDate",
+        "end_date": "dcat:endDate",
+        "update_frequency": {
+          "@id": "dcterms:accrualPeriodicity",
+          "@type": "@vocab",
+          "@context": {
+            "@vocab": "http://publications.europa.eu/resource/authority/frequency/",
+            "daily": "http://publications.europa.eu/resource/authority/frequency/DAILY",
+            "weekly": "http://publications.europa.eu/resource/authority/frequency/WEEKLY",
+            "monthly": "http://publications.europa.eu/resource/authority/frequency/MONTHLY",
+            "quarterly": "http://publications.europa.eu/resource/authority/frequency/QUARTERLY",
+            "semiannual": "http://publications.europa.eu/resource/authority/frequency/ANNUAL_2",
+            "annual": "http://publications.europa.eu/resource/authority/frequency/ANNUAL",
+            "irregular": "http://publications.europa.eu/resource/authority/frequency/IRREG"
+          }
+        }
+      }
+    },
+
+    "processing": {
+      "@id": "prov:wasInfluencedBy",
+      "@context": {
+        "date": "dcterms:date",
+        "code": {
+          "@id": "prov:used",
+          "@context": {
+            "url": { "@id": "schema:codeRepository", "@type": "@id" },
+            "version": "schema:version"
+          }
+        },
+        "derived_from": {
+          "@id": "prov:used",
+          "@context": {
+            "url": "@id",
+            "title": "dcterms:title",
+            "version": "dcat:version"
+          }
+        }
+      }
+    },
+
+    "data": {
+      "@id": "dcat:distribution",
+      "@context": {
+        "name": "dcterms:identifier",
+        "locations": {
+          "@id": "dcat:accessURL",
+          "@context": { "url": "@id", "title": "dcterms:title" }
+        },
+        "media_type": "schema:encodingFormat",
+        "file_size": "schema:contentSize",
+        "checksum": "cdhns:checksum",
+        "processing_steps": "cdhns:processingStep",
+        "structures": "cdhns:holdsStructure",
+        "href_template": "cdhns:hrefTemplate",
+        "file_index": {
+          "@id": "iana:index",
+          "@context": {
+            "format": {
+              "@id": "dcterms:conformsTo",
+              "@type": "@vocab",
+              "@context": {
+                "stac-geoparquet": "https://github.com/stac-utils/stac-geoparquet/blob/main/spec/stac-geoparquet-spec.md",
+                "gti": "https://gdal.org/en/stable/drivers/raster/gti.html",
+                "vrt": "https://gdal.org/en/stable/drivers/raster/vrt.html",
+                "kerchunk": "https://fsspec.github.io/kerchunk/spec.html",
+                "icechunk": "https://icechunk.io/",
+                "cdh-inventory": "https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/standard.md#file-indexes-file_index"
+              }
+            }
+          }
+        }
+      }
+    },
+    "additional_assets": {
+      "@id": "dcterms:relation",
+      "@context": {
+        "name": "dcterms:identifier",
+        "locations": {
+          "@id": "dcat:accessURL",
+          "@context": { "url": "@id", "title": "dcterms:title" }
+        },
+        "media_type": "schema:encodingFormat",
+        "file_size": "schema:contentSize",
+        "roles": "dcterms:type"
+      }
+    },
+    "additional_links": {
+      "@id": "dcat:qualifiedRelation",
+      "@context": {
+        "rel": {
+          "@id": "dcat:hadRole",
+          "@type": "@vocab",
+          "@context": {
+            "@vocab": "http://www.iana.org/assignments/relation/",
+            "derived_from": "prov:wasDerivedFrom",
+            "processing-expression": "prov:used"
+          }
+        },
+        "url": { "@id": "dcterms:relation", "@type": "@id" },
+        "id": "cdhns:relatedRecord"
+      }
+    },
+
+    "structures": {
+      "@id": "qb:structure",
+      "@context": {
+        "name": "schema:name",
+        "dimensions": "qb:dimension",
+        "variables": "qb:measure",
+        "geometry_column": "cdhns:geometryColumn",
+        "type": "cdhns:axis",
+        "values": { "@id": "cdhns:values", "@container": "@list" },
+        "extent": { "@id": "cdhns:extent", "@container": "@list" },
+        "step": "cdhns:step",
+        "reference_system": "dcterms:conformsTo",
+        "unit": "schema:unitText",
+        "nodata": "cdhns:nodata",
+        "note": "skos:scopeNote",
+        "data_type": {
+          "@id": "cr:dataType",
+          "@type": "@vocab",
+          "@context": {
+            "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
+            "int8": "cr:Int8",
+            "int16": "cr:Int16",
+            "int32": "cr:Int32",
+            "int64": "cr:Int64",
+            "uint8": "cr:UInt8",
+            "uint16": "cr:UInt16",
+            "uint32": "cr:UInt32",
+            "uint64": "cr:UInt64",
+            "float16": "cr:Float16",
+            "float32": "cr:Float32",
+            "float64": "cr:Float64",
+            "integer": "schema:Integer",
+            "number": "schema:Number",
+            "decimal": "xsd:decimal",
+            "boolean": "schema:Boolean",
+            "string": "schema:Text",
+            "date": "schema:Date",
+            "time": "schema:Time",
+            "datetime": "schema:DateTime"
+          }
+        },
+        "categories": {
+          "@reverse": "skos:inScheme",
+          "@context": {
+            "value": "skos:notation",
+            "label": "skos:prefLabel",
+            "description": "skos:definition"
+          }
+        },
+        "foreign_keys": {
+          "@id": "csvw:foreignKey",
+          "@context": {
+            "fields": { "@id": "csvw:columnReference", "@container": "@list" },
+            "reference": {
+              "@id": "csvw:reference",
+              "@context": {
+                "resource": "csvw:resource",
+                "asset": "cdhns:asset",
+                "fields": { "@id": "csvw:columnReference", "@container": "@list" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "cdh": "@nest",
+    "domain": {
+      "@id": "dcat:theme",
+      "@type": "@vocab",
+      "@context": {
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/domain/"
+      }
+    },
+    "usage": "@nest",
+    "intended_uses": "rai:dataUseCases",
+    "not_recommended_for": {
+      "@id": "rai:dataLimitations",
+      "@context": {
+        "use": "schema:name",
+        "reason": "dcterms:description",
+        "use_instead": "cdhns:useInstead"
+      }
+    },
+    "commodities": {
+      "@id": "dcat:theme",
+      "@type": "@vocab",
+      "@context": {
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/commodity/"
+      }
+    },
+    "climate": "@nest",
+    "mip_era": {
+      "@id": "dcat:theme",
+      "@type": "@vocab",
+      "@context": {
+        "CMIP5": "https://esgvoc.ipsl.fr/resource/universe/mip_era/cmip5",
+        "CMIP6": "https://esgvoc.ipsl.fr/resource/universe/mip_era/cmip6"
+      }
+    },
+    "scenarios": {
+      "@id": "dcat:theme",
+      "@type": "@vocab",
+      "@context": {
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_scenario/"
+      }
+    },
+    "models": {
+      "@id": "dcat:theme",
+      "@type": "@vocab",
+      "@context": {
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_model/"
+      }
+    },
+    "baseline": {
+      "@id": "cdhns:baseline",
+      "@context": { "start_date": "dcat:startDate", "end_date": "dcat:endDate" }
+    },
+    "bias_adjustment": {
+      "@id": "cdhns:biasAdjustment",
+      "@context": { "method": "dcterms:type", "reference_dataset": "dcterms:source" }
+    },
+    "downscaling": {
+      "@id": "cdhns:downscaling",
+      "@context": { "method": "dcterms:type", "resolution": "cdhns:resolution" }
+    }
+  }
+}

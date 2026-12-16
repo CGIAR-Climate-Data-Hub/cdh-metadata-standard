@@ -9,9 +9,10 @@
 //   node scripts/build-ns-page.js --check      # check the definitions only
 //
 // Both fail if a term lacks a label, a definition, or a status, or if a cdh:
-// term used in the application profile, shapes, or examples is not defined.
+// term used by the JSON-LD context, the shapes, or the application profile is
+// not defined.
 
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,23 +27,45 @@ const terms = graph.filter((node) => node !== ontology);
 const problems = [];
 for (const term of terms) {
   const id = term["@id"];
-  if (!(term.label || term.prefLabel)) problems.push(`${id}: no label`);
-  if (!(term.comment || term.definition)) problems.push(`${id}: no definition`);
+  if (!term.label) problems.push(`${id}: no label`);
+  if (!term.comment) problems.push(`${id}: no definition`);
   if (!term.status) problems.push(`${id}: no status`);
 }
 
-// Terms are only ever cited as cdh:<name>; any such name must be defined.
+// Terms are cited as cdh:<name> everywhere but the context, which spells the
+// prefix cdhns: because its `cdh` term is the extension block.
 const defined = new Set(terms.map((term) => term["@id"]));
-const users = [
-  resolve(ROOT, "spec/application-profile.md"),
-  resolve(RDF_DIR, "shapes.ttl"),
-  ...readdirSync(resolve(RDF_DIR, "examples")).map((name) => resolve(RDF_DIR, "examples", name)),
-];
-for (const file of users) {
-  for (const [used] of readFileSync(file, "utf-8").matchAll(/\bcdh:[A-Za-z][A-Za-z0-9]*/g)) {
-    if (!defined.has(used))
-      problems.push(`${file.replace(ROOT + "/", "")}: ${used} is not defined`);
-  }
+const used = [];
+for (const file of [
+  "spec/application-profile.md",
+  RDF_DIR + "/shapes.ttl",
+  RDF_DIR + "/cdh-profile.ttl",
+]) {
+  for (const [term] of readFileSync(resolve(ROOT, file), "utf-8").matchAll(
+    /\bcdh:[A-Za-z][A-Za-z0-9]*/g,
+  ))
+    used.push([file, term]);
+}
+const contextFile = resolve(RDF_DIR, "context.jsonld");
+const contextText = readFileSync(contextFile, "utf-8");
+for (const [, name] of contextText.matchAll(/"cdhns:([A-Za-z][A-Za-z0-9]*)"/g))
+  used.push([contextFile, `cdh:${name}`]);
+
+// A data_type value the context does not map falls through to a cdh: term.
+const findKey = (node, key) =>
+  node && typeof node === "object"
+    ? (node[key] ??
+      Object.values(node)
+        .map((child) => findKey(child, key))
+        .find(Boolean))
+    : undefined;
+const dataTypeMap = findKey(JSON.parse(contextText), "data_type")["@context"];
+const schema = JSON.parse(readFileSync(resolve(ROOT, "spec/schemas/core.schema.json"), "utf-8"));
+for (const value of schema.$defs.dataType.enum)
+  if (!(value in dataTypeMap)) used.push([contextFile, `cdh:${value}`]);
+
+for (const [file, term] of used) {
+  if (!defined.has(term)) problems.push(`${file.replace(ROOT + "/", "")}: ${term} is not defined`);
 }
 
 if (problems.length) {
@@ -71,15 +94,15 @@ const name = (id) => id.replace(/^cdh:/, "");
 
 const rows = terms
   .map((term) => {
-    const kind = term["@type"].replace(/^(rdf|skos):/, "");
+    const kind = term["@type"].replace(/^(rdf|rdfs):/, "");
     const range = term.range ? `<p>Range: <code>${escape(term.range)}</code></p>` : "";
-    const scheme = term.inScheme
-      ? `<p>In scheme: <a href="#${name(term.inScheme)}">${escape(term.inScheme)}</a></p>`
+    const parent = term.subPropertyOf
+      ? `<p>Sub-property of: <code>${escape(term.subPropertyOf)}</code></p>`
       : "";
     return `<section id="${name(term["@id"])}">
   <h2><code>${escape(term["@id"])}</code> <small>${escape(kind)}, ${escape(term.status)}</small></h2>
-  <p><strong>${escape(term.label || term.prefLabel)}</strong>: ${escape(term.comment || term.definition)}</p>
-  ${range}${scheme}
+  <p><strong>${escape(term.label)}</strong>: ${escape(term.comment)}</p>
+  ${range}${parent}
 </section>`;
   })
   .join("\n");

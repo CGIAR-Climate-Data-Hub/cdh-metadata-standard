@@ -1,354 +1,264 @@
 # CDH Metadata Application Profile
 
-Status: draft, v0.5.0. Not yet published.
+Status: draft, v0.5.0.
 
-This document states the Climate Data Hub metadata model as an application profile: every field of a
-CDH record mapped to a term from an existing RDF vocabulary, so a record can be read as linked data.
-All field definitions and requirements live in [`standard.md`](./standard.md). A record is valid or
-invalid against the schema, never against this profile. Where the two disagree, `standard.md` wins
-and this document is wrong.
+This profile gives every field of a CDH record a web address (IRI) from an existing vocabulary, so a
+record can be read as linked data without changing it. It is one file, a JSON-LD context:
+[`encodings/rdf/context.jsonld`](./encodings/rdf/context.jsonld). It is not a second metadata
+format. Records stay the YAML or JSON that [`standard.md`](./standard.md) defines and the JSON
+Schema validates. The context only says what each field means.
 
-The profile is DCAT-based but does not claim conformance to DCAT-AP: CDH has no publisher field, and
-DCAT-AP requires one.
+Field definitions and requirements live in `standard.md`. Where the two disagree, `standard.md` wins
+and this document is wrong. The JSON Schema decides whether a record is valid. The SHACL shapes
+(section 6) check that a record's linked-data reading still carries what the standard requires.
 
-## 1. Vocabularies
+## 1. Using the context
 
-Terms are reused in this order of preference. A `cdh:` term is defined only when none of these has a
-match.
+The context is published with each release at:
 
-1. **DCAT 3 and Dublin Core Terms** for the dataset, its distributions, and the catalog record - the
-   vocabularies OGC API Records maps to.
-2. **schema.org** alongside every dataset-level term, for landing pages and dataset search engines.
-3. **Croissant** (and Croissant RAI) for the data dictionary and use guidance, with **CSVW** (the
-   W3C vocabulary behind Frictionless), the **RDF Data Cube** vocabulary, and **QUDT** where
-   Croissant has no term.
-4. **PROV-O** for processing and provenance.
-5. **CF conventions** for units (UDUNITS-2) and the meaning of axis roles. CF has no RDF vocabulary
-   for its attributes; CF standard names have NERC Vocabulary Server (P07) IRIs.
-6. **`cdh:`** where none of these has a term, or the nearest one would misstate the field.
+```text
+https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/v0.5.0/encodings/rdf/context.jsonld
+```
 
-| Prefix         | Namespace                                                            |
-| -------------- | -------------------------------------------------------------------- |
-| `adms`         | `http://www.w3.org/ns/adms#`                                         |
-| `cdh`          | `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#` |
-| `cr`           | `http://mlcommons.org/croissant/`                                    |
-| `dcat`         | `http://www.w3.org/ns/dcat#`                                         |
-| `dcterms`      | `http://purl.org/dc/terms/`                                          |
-| `dqv`          | `http://www.w3.org/ns/dqv#`                                          |
-| `foaf`         | `http://xmlns.com/foaf/0.1/`                                         |
-| `csvw`         | `http://www.w3.org/ns/csvw#`                                         |
-| `geodcat`      | `http://data.europa.eu/930/`                                         |
-| `geosparql`    | `http://www.opengis.net/ont/geosparql#`                              |
-| `iana`         | `http://www.iana.org/assignments/relation/`                          |
-| `hydra`        | `http://www.w3.org/ns/hydra/core#`                                   |
-| `org`          | `http://www.w3.org/ns/org#`                                          |
-| `prov`         | `http://www.w3.org/ns/prov#`                                         |
-| `qb`           | `http://purl.org/linked-data/cube#`                                  |
-| `qudt`         | `http://qudt.org/schema/qudt/`                                       |
-| `rai`          | `http://mlcommons.org/croissant/RAI/`                                |
-| `schema`, `sc` | `https://schema.org/` (`sc` is Croissant's spelling)                 |
-| `sweet`        | `http://sweetontology.net/`                                          |
-| `skos`         | `http://www.w3.org/2004/02/skos/core#`                               |
-| `spdx`         | `http://spdx.org/rdf/terms#`                                         |
-| `vs`           | `http://www.w3.org/2003/06/sw-vocab-status/ns#`                      |
-| `vcard`        | `http://www.w3.org/2006/vcard/ns#`                                   |
-| `eu-acc`       | `http://publications.europa.eu/resource/authority/access-right/`     |
-| `eu-freq`      | `http://publications.europa.eu/resource/authority/frequency/`        |
+A record does not need to carry it. A tool that wants linked data adds it when reading the record,
+as a JSON-LD processor's `expandContext` option or by setting `"@context"` on the parsed record.
+`scripts/check_jsonld.py` (section 6) shows how in a few lines.
 
-STAC, OGC API Records, and Frictionless are JSON formats with no RDF vocabulary of their own. Their
-influence shows in which RDF terms are chosen (OGC Records' DCAT mapping, Frictionless foreign keys
-via Croissant `references`), not in a namespace.
+What the reading gives, and what it does not:
 
-### 1.1 The `cdh:` namespace
+- **Every field becomes a statement with a known meaning.** `title` becomes `dcterms:title`,
+  `contact[].roles: [maintainer]` becomes `dcat:hadRole` the INSPIRE `custodian` role, and so on.
+- **Coded values become IRIs** where a public list exists: access rights, update frequency, contact
+  roles, data types, CMIP era, and the CDH vocabularies (section 4).
+- **The record keeps its shape.** A context renames fields; it cannot move or restructure them. So
+  `created` stays on the dataset rather than on a separate catalog record, and a field that names
+  another part of the record (`data[].structures`, `foreign_keys[].reference.asset`) stays a name,
+  not a link. These need CDH's own terms (section 3).
+- **The record has no IRI of its own.** `id` is read as `dcterms:identifier`, a text identifier. A
+  catalog that publishes linked data assigns IRIs itself.
+- **Text stays text.** `license` is the SPDX expression as written, dates are the strings as
+  written, and units are UDUNITS-2 text.
 
-`cdh:` terms live at `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#`, beside
-the standard's versioned schemas. A `cdh:` term is used where an existing term is missing or would
-misstate the field, not merely where one is approximate. There are five: four for the data
-dictionary and one for file templates:
+It does not claim conformance to DCAT-AP. That would need IRIs where CDH has text, such as licenses
+and media types, and an access URL on every distribution, which a CDH entry with a `file_index` does
+not have.
 
-| Term               | Meaning                                                                          |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `cdh:axis`         | A dimension's role: `cdh:X`, `cdh:Y`, `cdh:XY`, `cdh:Z`, `cdh:T`, `cdh:Location` |
-| `cdh:step`         | Spacing between consecutive values of a regular axis                             |
-| `cdh:values`       | Ordered numeric values along a dimension                                         |
-| `cdh:nodata`       | A variable's fill value for missing data, as stored                              |
-| `cdh:hrefTemplate` | Links a distribution to the `hydra:IriTemplate` its file paths follow            |
+## 2. Vocabularies
 
-The terms are defined in [`encodings/rdf/cdh.jsonld`](./encodings/rdf/cdh.jsonld). On each full
-release it is published, with a page generated from it, at the unversioned namespace address, so a
-term IRI such as `…/ns#axis` opens its definition. `npm run check-ns` fails if a term lacks a label,
-definition, or status, or if a `cdh:` term used here, in the shapes, or in an example is undefined.
+Terms are chosen in this order: DCAT 3 and Dublin Core Terms, the vocabularies OGC API Records
+builds on; schema.org and Croissant (with Croissant RAI) for what dataset search and ML tools read;
+the W3C RDF Data Cube and CSVW (the W3C vocabulary behind Frictionless) for the data dictionary;
+PROV-O for provenance; and CDH's own `cdh:` terms where none of these fits (section 3). STAC and
+Frictionless are JSON formats with no linked-data vocabulary of their own; they shape which terms
+were picked, not the namespaces.
 
-The namespace carries no version number. Every term is marked `vs:term_status "unstable"` (the W3C
-term-status vocabulary): it may change or be removed, and others should not build on it. A term that
-settles is marked `"stable"`; from then on its meaning never changes, and a different meaning gets a
-new term. The address depends on the GitHub organization and repository names, so renaming either
-breaks every `cdh:` IRI; a w3id.org redirect can replace it if the terms settle.
+| Prefix    | Namespace                                                            |
+| --------- | -------------------------------------------------------------------- |
+| `cdh`     | `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#` |
+| `cr`      | `http://mlcommons.org/croissant/`                                    |
+| `csvw`    | `http://www.w3.org/ns/csvw#`                                         |
+| `dcat`    | `http://www.w3.org/ns/dcat#`                                         |
+| `dcterms` | `http://purl.org/dc/terms/`                                          |
+| `geojson` | `https://purl.org/geojson/vocab#`                                    |
+| `iana`    | `http://www.iana.org/assignments/relation/`                          |
+| `owl`     | `http://www.w3.org/2002/07/owl#`                                     |
+| `prov`    | `http://www.w3.org/ns/prov#`                                         |
+| `qb`      | `http://purl.org/linked-data/cube#`                                  |
+| `rai`     | `http://mlcommons.org/croissant/RAI/`                                |
+| `schema`  | `https://schema.org/`                                                |
+| `skos`    | `http://www.w3.org/2004/02/skos/core#`                               |
+| `vcard`   | `http://www.w3.org/2006/vcard/ns#`                                   |
 
-What may change between releases is this profile - which terms are required, their allowed values
-and cardinality - versioned with the rest of the standard.
-
-### 1.2 Identifiers
-
-A record's `id` maps to `dcterms:identifier`. The IRI of the resource is assigned by the catalog
-that publishes it; this profile does not fix a pattern. Every release of a resource shares an `id`,
-so a publishing catalog needs a separate IRI per release.
-
-## 2. Classes
-
-| CDH                           | RDF class                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| A record (the metadata)       | `dcat:CatalogRecord`, `foaf:primaryTopic` the resource                    |
-| `resource_type: dataset`      | `dcat:Dataset`, `schema:Dataset`                                          |
-| `resource_type: service`      | `dcat:DataService`, `schema:Service`                                      |
-| `resource_type: software`     | `dcat:Resource`, `schema:SoftwareApplication`                             |
-| `resource_type: document`     | `dcat:Resource`, `foaf:Document`, `schema:CreativeWork`                   |
-| `data[]` entry                | `dcat:Distribution`, `schema:DataDownload` / `cr:FileObject`              |
-| `structures[]` entry          | `cr:RecordSet`                                                            |
-| `dimensions[]`, `variables[]` | `cr:Field`                                                                |
-| `contact[]` entry             | `foaf:Person` or `foaf:Organization`; `vcard:Kind` for a point of contact |
-| `processing[]` step           | `prov:Activity`                                                           |
-| `series`                      | `schema:Project`, `foaf:Project`                                          |
-| A vocabulary concept          | `skos:Concept` in a `skos:ConceptScheme`                                  |
-
-`created`, `updated`, `cdh_schema_version`, and `extensions[]` describe the metadata, not the
-resource, so they sit on the `dcat:CatalogRecord`.
+Inside the context file itself the `cdh` namespace is spelled `cdhns:`, because `cdh` is already the
+name of the CDH extension block in a record. The IRIs are the same.
 
 ## 3. Field mapping
 
-Status: **Clean** - an existing term carries the field's meaning. **Close** - an existing term, with
-some loss noted in the row. **cdh** - a `cdh:` term. **Open** - not yet decided.
+Fields not listed under their parent (`description`, `id`, `title`, `version`) take the top-level
+term. A `cdh:` term is marked with †.
 
 ### 3.1 Record and core
 
-| CDH                  | DCAT / RDF                                                                                                                                | schema.org / Croissant                   | Status |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------ |
-| `cdh_schema_version` | record `dcterms:conformsTo` the release IRI of this standard                                                                              | -                                        | Clean  |
-| `extensions[]`       | record `dcterms:conformsTo` each extension schema URL                                                                                     | -                                        | Clean  |
-| `id`                 | `dcterms:identifier`                                                                                                                      | `schema:identifier`                      | Clean  |
-| `title`              | `dcterms:title`                                                                                                                           | `schema:name`                            | Clean  |
-| `description`        | `dcterms:description`                                                                                                                     | `schema:description`                     | Clean  |
-| `note`               | `rai:dataLimitations`                                                                                                                     | `rai:dataLimitations`                    | Clean  |
-| `license`            | `dcterms:license` the SPDX license IRI (`https://spdx.org/licenses/CC-BY-4.0`), one per license in the expression                         | `schema:license`                         | Clean  |
-| `attribution`        | -                                                                                                                                         | `schema:creditText`                      | Clean  |
-| `access`             | `dcterms:accessRights` `eu-acc:PUBLIC` / `RESTRICTED` / `NON_PUBLIC`; omitted = `PUBLIC`                                                  | -                                        | Clean  |
-| `access_note`        | -                                                                                                                                         | `schema:conditionsOfAccess`              | Clean  |
-| `resource_type`      | `rdf:type` per section 2, and `dcterms:type` the schema.org class IRI from `vocab/resource_type.json`                                     | `@type`                                  | Clean  |
-| `keywords[]` string  | `dcat:keyword`                                                                                                                            | `schema:keywords`                        | Clean  |
-| `keywords[]` linked  | `dcat:theme` a `skos:Concept`: `uri` as its IRI, `term` → `skos:prefLabel`, `scheme` → `skos:inScheme`, `description` → `skos:definition` | `schema:keywords` a `schema:DefinedTerm` | Clean  |
-| `created`            | record `dcterms:issued`                                                                                                                   | `schema:sdDatePublished`                 | Clean  |
-| `updated`            | record `dcterms:modified`                                                                                                                 | -                                        | Clean  |
-| `version`            | `dcat:version`                                                                                                                            | `schema:version`                         | Clean  |
-| `previous_version`   | `dcat:previousVersion` the predecessor release                                                                                            | -                                        | Clean  |
-| `deprecated: true`   | `adms:status` `http://purl.org/adms/status/Deprecated`                                                                                    | -                                        | Clean  |
-| `parent`             | `dcterms:isPartOf` the parent resource                                                                                                    | `schema:isPartOf`                        | Clean  |
-| `series`             | `dcterms:isPartOf` a `foaf:Project`: `name` → `foaf:name`, `url` → `foaf:homepage`                                                        | `schema:isPartOf` a `schema:Project`     | Clean  |
+| CDH                    | Term                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `cdh_schema_version`   | `cdh:schemaVersion` †                                                                                                 |
+| `extensions[]`         | `cdh:extension` † (the schema URL)                                                                                    |
+| `id`                   | `dcterms:identifier`                                                                                                  |
+| `title`                | `dcterms:title`                                                                                                       |
+| `description`          | `dcterms:description`                                                                                                 |
+| `note`                 | `rai:dataLimitations`                                                                                                 |
+| `license`              | `dcterms:license` (the SPDX expression as text)                                                                       |
+| `attribution`          | `schema:creditText`                                                                                                   |
+| `access`               | `dcterms:accessRights`                                                                                                |
+| `access_note`          | `schema:conditionsOfAccess`                                                                                           |
+| `resource_type`        | the class: `dcat:Dataset`, `dcat:DataService`, `schema:SoftwareApplication`, or `schema:CreativeWork`                 |
+| `keywords[]`           | `schema:keywords`; a linked keyword's `term` → `schema:name`, `scheme` → `schema:inDefinedTermSet`, `uri` its own IRI |
+| `created`, `updated`   | `cdh:recordCreated` †, `cdh:recordUpdated` †                                                                          |
+| `version`              | `dcat:version`                                                                                                        |
+| `previous_version`     | `cdh:previousVersion` † (the predecessor's `id`)                                                                      |
+| `deprecated`           | `owl:deprecated`                                                                                                      |
+| `parent`               | `cdh:parent` † (the parent's `id`)                                                                                    |
+| `series`               | `dcterms:isPartOf`; `name` → `schema:name`, `url` → `schema:url`                                                      |
+| `contact[]`            | `prov:qualifiedAttribution`                                                                                           |
+| ↳ `name`               | `vcard:fn`                                                                                                            |
+| ↳ `organization`       | `vcard:organization-name`                                                                                             |
+| ↳ `email`, `url`       | `schema:email`, `vcard:hasURL`                                                                                        |
+| ↳ `orcid`, `ror`       | `dcterms:identifier` (as IRIs)                                                                                        |
+| ↳ `roles[]`            | `dcat:hadRole`                                                                                                        |
+| `citation`             | `iana:cite-as`; `title` → `schema:name`, `date` → `schema:datePublished`, `publisher` → `schema:publisher`            |
+| ↳ `authors[]`          | `schema:author`, an ordered list; `family`, `given`, `organization` → `schema:familyName`, `givenName`, `name`        |
+| `doi`                  | `schema:identifier`, as `https://doi.org/{doi}`                                                                       |
+| `related_publications` | `dcterms:isReferencedBy`                                                                                              |
+| `funding[]`            | `schema:funding`; `name` → `schema:name`, `url` → `schema:url`                                                        |
 
-### 3.2 Contact and citation
+The CDH profile's `created` and `updated` describe the metadata, not the data. DCAT puts those on a
+separate catalog record, which a context cannot create, so they have their own terms rather than
+`dcterms:issued` and `dcterms:modified`, which would misdate the dataset. `previous_version` and
+`parent` hold a record `id`, not a link, so `dcat:previousVersion` and `dcterms:isPartOf` would be
+wrong for the same reason.
 
-Each contact becomes an agent: `foaf:Person` when `name` is given (with `org:memberOf` its
-`organization`), else `foaf:Organization`. `orcid` or `ror` is the agent's IRI when present. `email`
-→ `vcard:hasEmail` / `schema:email`, `url` → `foaf:homepage` / `schema:url`.
+### 3.2 Spatial, temporal, and provenance
 
-Roles use the GeoDCAT-AP role properties, which carry the ISO 19115 role codes:
+| CDH                        | Term                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `spatial.bbox`             | `geojson:bbox`, an ordered list (2D or 3D, as in GeoJSON and STAC)                                 |
+| `spatial.geography[]`      | `dcterms:spatial`, the CDH geography concept                                                       |
+| `spatial.crs`              | `dcterms:conformsTo`, the OGC CRS IRI (`EPSG:4326` → `http://www.opengis.net/def/crs/EPSG/0/4326`) |
+| `temporal`                 | `dcterms:temporal`                                                                                 |
+| ↳ `date`                   | `dcterms:date`                                                                                     |
+| ↳ `start_date`, `end_date` | `dcat:startDate`, `dcat:endDate`                                                                   |
+| ↳ `update_frequency`       | `dcterms:accrualPeriodicity`                                                                       |
+| `processing[]`             | `prov:wasInfluencedBy`; `date` → `dcterms:date`                                                    |
+| ↳ `code`                   | `prov:used`; `url` → `schema:codeRepository`, `version` → `schema:version`                         |
+| ↳ `derived_from[]`         | `prov:used`, the source's `url` as its IRI; `version` → `dcat:version`                             |
 
-| `roles[]`          | DCAT / RDF                            | schema.org               | Status |
-| ------------------ | ------------------------------------- | ------------------------ | ------ |
-| `licensor`         | `dcterms:rightsHolder`                | `schema:copyrightHolder` | Clean  |
-| `producer`         | `geodcat:originator`                  | `schema:producer`        | Clean  |
-| `processor`        | `geodcat:processor`                   | `schema:contributor`     | Clean  |
-| `point-of-contact` | `dcat:contactPoint` (as `vcard:Kind`) | `schema:contactPoint`    | Clean  |
-| `maintainer`       | `geodcat:custodian`                   | `schema:maintainer`      | Clean  |
+`prov:wasInfluencedBy` is PROV's general "this shaped the result" link. The more specific
+`prov:wasGeneratedBy` would say every step generated the whole dataset, which PROV allows only once.
 
-| CDH                      | DCAT / RDF                                                                                  | schema.org                                                                      | Status |
-| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------ |
-| `citation.authors[]`     | `dcterms:creator`, one per author; order is kept only in `dcterms:bibliographicCitation`    | `schema:creator`                                                                | Clean  |
-| `citation.date`          | `dcterms:issued` on the resource                                                            | `schema:datePublished`                                                          | Clean  |
-| `citation.title`         | contributes to the generated `dcterms:bibliographicCitation`                                | -                                                                               | Clean  |
-| `citation.publisher`     | `dcterms:publisher` a `foaf:Agent` with `foaf:name`                                         | `schema:publisher`                                                              | Clean  |
-| `citation.url`           | `dcat:landingPage`                                                                          | `schema:url`                                                                    | Clean  |
-| `citation` (whole)       | `dcterms:bibliographicCitation`, a citation string rendered from the fields                 | -                                                                               | Clean  |
-| `doi`                    | `adms:identifier` with `skos:notation` the bare DOI; `iana:cite-as` `https://doi.org/<doi>` | `schema:identifier`                                                             | Clean  |
-| `related_publications[]` | `dcterms:isReferencedBy` the publication (`https://doi.org/<doi>` when given)               | `schema:citation`                                                               | Clean  |
-| `funding[]`              | -                                                                                           | `schema:funding` a `schema:Grant`: `name` → `schema:name`, `url` → `schema:url` | Clean  |
+### 3.3 Data and links
 
-### 3.3 Spatial and temporal
+| CDH                    | Term                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `data[]`               | `dcat:distribution`                                                             |
+| ↳ `name`               | `dcterms:identifier`                                                            |
+| ↳ `locations[]`        | `dcat:accessURL`, the `url` as its IRI; `title` → `dcterms:title`               |
+| ↳ `media_type`         | `schema:encodingFormat`                                                         |
+| ↳ `file_size`          | `schema:contentSize`                                                            |
+| ↳ `checksum`           | `cdh:checksum` †                                                                |
+| ↳ `processing_steps[]` | `cdh:processingStep` † (a step `id`)                                            |
+| ↳ `structures[]`       | `cdh:holdsStructure` † (a structure `name`)                                     |
+| ↳ `href_template`      | `cdh:hrefTemplate` † (an RFC 6570 template)                                     |
+| ↳ `file_index[]`       | `iana:index`; `format` → `dcterms:conformsTo` the format's specification        |
+| `additional_assets[]`  | `dcterms:relation`, with the same fields as `data[]`; `roles` → `dcterms:type`  |
+| `additional_links[]`   | `dcat:qualifiedRelation`                                                        |
+| ↳ `rel`                | `dcat:hadRole`, the IANA link relation (`derived_from` → `prov:wasDerivedFrom`) |
+| ↳ `url`, `id`          | `dcterms:relation`, `cdh:relatedRecord` † (a record `id`)                       |
 
-| CDH                                | DCAT / RDF                                                                                                                                                                   | schema.org                                                                            | Status |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------ |
-| `spatial.bbox`                     | `dcterms:spatial` a `dcterms:Location` with `dcat:bbox` a `geosparql:wktLiteral` polygon; one Location per box                                                               | `schema:spatialCoverage` a `schema:Place` with `schema:geo` a `schema:GeoShape` `box` | Clean  |
-| `spatial.bbox` (3D)                | the 2D box only, as above. The vertical range is stated by the `z` dimension (3.6); CRS84h would hold it only for ellipsoidal heights, not soil depth or height above ground | -                                                                                     | Close  |
-| `spatial.geography[]`              | `dcterms:spatial` the CDH geography concept IRI (UN M49), `skos:exactMatch` EU country authority where one exists                                                            | `schema:spatialCoverage` a `schema:Place`                                             | Clean  |
-| `spatial.crs`                      | `dcterms:conformsTo` the OGC CRS IRI (`http://www.opengis.net/def/crs/EPSG/0/4326`)                                                                                          | -                                                                                     | Clean  |
-| `temporal.date`                    | `dcterms:temporal` a `dcterms:PeriodOfTime` with `dcat:startDate` and `dcat:endDate` both the date                                                                           | `schema:temporalCoverage`                                                             | Clean  |
-| `temporal.start_date` / `end_date` | the same, `dcat:startDate` / `dcat:endDate`; `end_date: null` omits `dcat:endDate`                                                                                           | `schema:temporalCoverage` (`2020/..` when open)                                       | Clean  |
-| `temporal.update_frequency`        | `dcterms:accrualPeriodicity` `eu-freq:DAILY`, `WEEKLY`, `MONTHLY`, `QUARTERLY`, `BIANNUAL`, `ANNUAL`, `IRREG`                                                                | -                                                                                     | Clean  |
+`checksum` has no single-value term: `spdx:checksum` needs a separate algorithm and value, and
+schema.org and Croissant have one property per algorithm.
 
-Dates keep their precision: a year is `xsd:gYear`, a month `xsd:gYearMonth`, a day `xsd:date`, an
-instant `xsd:dateTime`. The EU frequency codes are from memory and need checking against the
-authority list before publication.
+### 3.4 Data dictionary
 
-### 3.4 Processing and provenance
+A structure is a W3C Data Cube structure: its dimensions are `qb:dimension`, its variables
+`qb:measure`.
 
-| CDH                           | DCAT / RDF                                                                                                          | schema.org         | Status |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------ | ------ |
-| `processing[]`                | `prov:wasGeneratedBy` a `prov:Activity` per step; each step after the first `prov:wasInformedBy` the step before it | -                  | Clean  |
-| `processing[].id`             | `dcterms:identifier` on the activity                                                                                | -                  | Clean  |
-| `processing[].description`    | `dcterms:description`                                                                                               | -                  | Clean  |
-| `processing[].date`           | `prov:endedAtTime`                                                                                                  | -                  | Clean  |
-| `processing[].code`           | `prov:used` a `schema:SoftwareSourceCode`: `url` → `schema:codeRepository`, `version` → `schema:version`            | -                  | Clean  |
-| `processing[].derived_from[]` | `prov:used` on the activity and `prov:wasDerivedFrom` on the resource; `version` → `dcat:version` of the source     | `schema:isBasedOn` | Clean  |
-| `data[].processing_steps[]`   | `prov:wasGeneratedBy` the named activities, on the distribution                                                     | -                  | Clean  |
+| CDH                              | Term                                                                                                                             |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `structures[]`                   | `qb:structure`; `name` → `schema:name`                                                                                           |
+| ↳ `geometry_column`              | `cdh:geometryColumn` † (a column name)                                                                                           |
+| ↳ `dimensions[]`, `variables[]`  | `qb:dimension`, `qb:measure`; `name` → `schema:name`                                                                             |
+| ↳ `type`                         | `cdh:axis` †                                                                                                                     |
+| ↳ `values`, `extent`             | `cdh:values` †, `cdh:extent` †, ordered lists                                                                                    |
+| ↳ `step`                         | `cdh:step` †                                                                                                                     |
+| ↳ `reference_system`             | `dcterms:conformsTo`                                                                                                             |
+| ↳ `unit`                         | `schema:unitText`                                                                                                                |
+| ↳ `data_type`                    | `cr:dataType`                                                                                                                    |
+| ↳ `nodata`                       | `cdh:nodata` †                                                                                                                   |
+| ↳ `note`                         | `skos:scopeNote`                                                                                                                 |
+| ↳ `categories[]`                 | SKOS concepts in the variable's scheme: `value` → `skos:notation`, `label` → `skos:prefLabel`, `description` → `skos:definition` |
+| ↳ `foreign_keys[]`               | `csvw:foreignKey`; `fields` → `csvw:columnReference`, `reference` → `csvw:reference`                                             |
+| ↳↳ `reference.resource`, `asset` | `csvw:resource`, `cdh:asset` † (a `data[].name`)                                                                                 |
 
-### 3.5 Distributions and assets
+Existing terms were tried first. `csvw:null` matches text in a table cell, not a raster's stored
+fill value. Data Cube and the QB4ST working note have no term for spacing or for the place-key role.
+A SKOS code list loses the order of numeric levels such as soil depths.
 
-| CDH                    | DCAT / RDF                                                                                                                                                                                                                                                                                                                | schema.org / Croissant      | Status |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------ |
-| `data[]`               | `dcat:distribution`                                                                                                                                                                                                                                                                                                       | `schema:distribution`       | Clean  |
-| `data[].name`          | `dcterms:identifier`                                                                                                                                                                                                                                                                                                      | `schema:name`               | Clean  |
-| `data[].description`   | `dcterms:description`                                                                                                                                                                                                                                                                                                     | `schema:description`        | Clean  |
-| `data[].locations[]`   | the first: `dcat:downloadURL` for a file, `dcat:accessURL` for a directory, store or service; each further location: also `dcat:downloadURL`/`dcat:accessURL`, and the first URL `iana:duplicate` it                                                                                                                      | `schema:contentUrl` (first) | Close  |
-| `data[].media_type`    | `dcat:mediaType` the IANA IRI when registered, else `dcterms:format` as text                                                                                                                                                                                                                                              | `schema:encodingFormat`     | Clean  |
-| `data[].file_size`     | `dcat:byteSize` in bytes                                                                                                                                                                                                                                                                                                  | `schema:contentSize`        | Clean  |
-| `data[].checksum`      | `spdx:checksum` with `spdx:algorithm` and `spdx:checksumValue`                                                                                                                                                                                                                                                            | `cr:md5` / `sc:sha256`      | Clean  |
-| `data[].structures[]`  | the record sets whose fields have `cr:source` this distribution                                                                                                                                                                                                                                                           | `cr:source`                 | Clean  |
-| `data[].spatial`       | `dcterms:spatial` on the distribution, as 3.3                                                                                                                                                                                                                                                                             | -                           | Clean  |
-| `data[].href_template` | `cdh:hrefTemplate` a `hydra:IriTemplate`, with `hydra:template` the template (RFC 6570), `hydra:resolveRelativeUsing` the location, and one `hydra:mapping` per dimension token to its field. Hydra describes the template but has no property linking a distribution to one (`hydra:search` is for querying collections) | -                           | cdh    |
-| `data[].file_index[]`  | `iana:index` a `dcat:Distribution` with `dcterms:conformsTo` the index format's specification URL                                                                                                                                                                                                                         | -                           | Close  |
-| `file_index[].format`  | `dcterms:conformsTo` the format's specification URL: stac-geoparquet, GTI, VRT, kerchunk, Icechunk, and for `cdh-inventory` its section of this standard (`https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/standard.md#file-indexes-file_index`)                                         | -                           | Clean  |
-| `additional_assets[]`  | by role, below                                                                                                                                                                                                                                                                                                            |                             |        |
+### 3.5 Extensions
 
-`additional_assets[]` map by role. An asset with several roles gets each mapping.
+| CDH                               | Term                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `cdh.domain[]`                    | `dcat:theme`, the CDH domain concept                                                                               |
+| `cdh.usage.intended_uses[]`       | `rai:dataUseCases`                                                                                                 |
+| `cdh.usage.not_recommended_for[]` | `rai:dataLimitations`; `use` → `schema:name`, `reason` → `dcterms:description`, `use_instead` → `cdh:useInstead` † |
+| `commodities[]`                   | `dcat:theme`, the CDH commodity concept                                                                            |
+| `climate.mip_era`                 | `dcat:theme`, the WCRP era (`https://esgvoc.ipsl.fr/resource/universe/mip_era/cmip6`)                              |
+| `climate.scenarios[]`             | `dcat:theme`, the CDH climate scenario concept                                                                     |
+| `climate.models[]`                | `dcat:theme`, the CDH climate model concept                                                                        |
+| `climate.baseline`                | `cdh:baseline` †, with `dcat:startDate`, `dcat:endDate`                                                            |
+| `climate.bias_adjustment`         | `cdh:biasAdjustment` †; `method` → `dcterms:type`, `reference_dataset` → `dcterms:source`                          |
+| `climate.downscaling`             | `cdh:downscaling` †; `method` → `dcterms:type`, `resolution` → `cdh:resolution` †                                  |
 
-| `roles[]`                         | DCAT / RDF                                                                      | schema.org                                         | Status |
-| --------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- | ------ |
-| `describedby`                     | `foaf:page`                                                                     | `schema:subjectOf`                                 | Clean  |
-| `metadata`                        | `iana:describedby`                                                              | `schema:subjectOf`                                 | Clean  |
-| `validation`                      | `dqv:hasQualityMetadata`                                                        | -                                                  | Clean  |
-| `thumbnail`, `overview`, `visual` | `foaf:depiction`                                                                | `schema:image`                                     | Clean  |
-| `agents`                          | `foaf:page`, as `describedby`; the 'for agents' distinction stays in the record | `schema:subjectOf`                                 | Close  |
-| `example`                         | `foaf:page`                                                                     | `schema:workExample` a `schema:SoftwareSourceCode` | Close  |
-| any other                         | `dcterms:relation`                                                              | `schema:subjectOf`                                 | Clean  |
+No vocabulary has a reference-period property, and `dcterms:temporal` would claim the baseline as
+the dataset's own coverage. `cdh:biasAdjustment` and `cdh:downscaling` are defined as kinds of
+`prov:wasInfluencedBy`, so provenance tools still see them as processing.
 
-`additional_links[]` map each `rel` to its IANA link-relation IRI as the property (`iana:about`,
-`iana:via`, …), with these DCAT equivalents also emitted: `license` → `dcterms:license`,
-`derived_from` → `prov:wasDerivedFrom`, `related` → `dcterms:relation`, `service` →
-`dcat:accessService`, `service-desc` → `dcat:endpointDescription`, `processing-expression` →
-`prov:used` on the `source` activity. Catalog-navigation and version-chain relations are not
-authored and come from `parent` and `previous_version`.
+## 4. Coded values
 
-### 3.6 Data dictionary
+| Field                       | Values become                                                                                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `access`                    | EU access rights: `PUBLIC`, `RESTRICTED`, `NON_PUBLIC` (`http://publications.europa.eu/resource/authority/access-right/`)                                                                              |
+| `temporal.update_frequency` | EU frequencies: `DAILY`, `WEEKLY`, `MONTHLY`, `QUARTERLY`, `ANNUAL_2` (semiannual), `ANNUAL`, `IRREG`                                                                                                  |
+| `contact[].roles[]`         | INSPIRE responsible-party roles: licensor → `owner`, producer → `originator`, processor → `processor`, point-of-contact → `pointOfContact`, maintainer → `custodian`                                   |
+| `data_type`                 | Croissant types (`cr:Int8`…`cr:UInt64`, `cr:Float16`, `cr:Float32`, `cr:Float64`); schema.org `Integer`, `Number`, `Boolean`, `Text`, `Date`, `Time`, `DateTime`; `xsd:decimal`; else a `cdh:` value † |
+| `file_index[].format`       | The format's specification URL                                                                                                                                                                         |
+| `additional_links[].rel`    | The IANA link relation                                                                                                                                                                                 |
+| `climate.mip_era`           | The WCRP universe era                                                                                                                                                                                  |
+| CDH vocabularies            | `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/{scheme}/{id}`                                                                                                                   |
 
-Each structure is a `cr:RecordSet`; each dimension and variable a `cr:Field` in it (`cr:field`).
+The CDH vocabulary IRIs (domain, commodity, geography, climate scenario, climate model) do not yet
+resolve. The vocabulary files already record the matching AGROVOC, UN M49, and WCRP sources;
+publishing each concept as SKOS with those links is not done yet (section 7).
 
-| CDH                                   | RDF                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Status |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| `structures[].name`                   | `schema:name` on the record set                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Clean  |
-| `structures[].geometry_column`        | a `cr:Field` with `cr:dataType` `sc:GeoShape`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Clean  |
-| `structures[].foreign_keys[]`         | `cr:references` from each local field to the paired field of the referenced resource                                                                                                                                                                                                                                                                                                                                                                                                                               | Clean  |
-| `foreign_keys[].reference.asset`      | the referenced field's `cr:source` distribution                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Clean  |
-| `dimensions[]` / `variables[]` `name` | `schema:name`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Clean  |
-| `description`                         | `schema:description`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Clean  |
-| `data_type`                           | `cr:dataType` the exact Croissant type: `int8`…`uint64` → `cr:Int8`…`cr:UInt64`, `float16`/`float32`/`float64` → `cr:Float16`/`cr:Float32`/`cr:Float64`, table types → `sc:Integer`, `sc:Float`, `sc:Text`, `sc:Boolean`, `sc:Date`, `sc:DateTime`. Also `csvw:datatype` the XSD type where one exists (`int16` → `xsd:short`, `float32` → `xsd:float`, `float64` → `xsd:double`, …; none for `float16`). The complex types (`cint16`, `cint32`, `cfloat32`, `cfloat64`) have no linked-data type and are left out | Clean  |
-| `unit`                                | `schema:unitText` the string as written; `qudt:hasUnit` the QUDT unit when one matches                                                                                                                                                                                                                                                                                                                                                                                                                             | Clean  |
-| `variables[].nodata`                  | `cdh:nodata`, the fill value as stored (a number, or `NaN`). `csvw:null` is not used: it is a text match on a table cell, not a band's numeric fill value                                                                                                                                                                                                                                                                                                                                                          | cdh    |
-| `variables[].note`                    | `skos:scopeNote`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Close  |
-| `categories[]`                        | `qb:codeList` a `skos:ConceptScheme`; each entry a `skos:Concept`: `value` → `skos:notation`, `label` → `skos:prefLabel`, `description` → `skos:definition`                                                                                                                                                                                                                                                                                                                                                        | Clean  |
-| `dimensions[].type`                   | every dimension is a `qb:DimensionProperty` and every variable a `qb:MeasureProperty`. The axis role is `cdh:axis`: `cdh:X`, `cdh:Y`, `cdh:XY`, `cdh:Z`, `cdh:T` (the CF `axis` roles) or `cdh:Location` (a place key); a domain axis has none                                                                                                                                                                                                                                                                     | cdh    |
-| `dimensions[].values`                 | coded values: `qb:codeList` a `skos:ConceptScheme`, as for `categories`. Numeric values, such as soil-depth levels: `cdh:values`, an ordered list                                                                                                                                                                                                                                                                                                                                                                  | cdh    |
-| `dimensions[].extent`                 | `schema:minValue`, `schema:maxValue`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Close  |
-| `dimensions[].step`                   | `cdh:step`: an `xsd:duration` on a temporal axis, a number in `unit` on a horizontal one. Also `dcat:temporalResolution` on the dataset when it has one temporal axis, and `dcat:spatialResolutionInMeters` for a grid in metres                                                                                                                                                                                                                                                                                   | cdh    |
-| `dimensions[].reference_system`       | `dcterms:conformsTo`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Clean  |
+The `data_type` values with no outside equivalent are `binary`, `array`, `other`, and the complex
+types `cint16`, `cint32`, `cfloat32`, `cfloat64`.
 
-Croissant has no unit or missing-value terms, and no notion of a dimension versus a measured
-variable; those come from QUDT, CSVW (the W3C vocabulary behind Frictionless), and the W3C RDF Data
-Cube vocabulary (`qb:`). Croissant's sized numeric types (`cr:Float16`, `cr:Int16`, …) are defined
-in the `mlcroissant` library but not yet in the Croissant 1.1 spec text. A dimension is not a
-`cr:key`: CDH says listing a column as a dimension does not make its values unique. `csvw:null` is a
-text match on a cell value, so it states a raster band's fill value only approximately.
+## 5. CDH's own terms
 
-## 4. Extensions
+Thirty terms carry the † mark above: 23 properties and 7 `data_type` values. Most exist because a
+context cannot reshape a record: a field that names another part of the record, or describes the
+metadata rather than the data, has no honest outside term. The rest have no equivalent anywhere
+(`step`, `nodata`, `baseline`).
 
-CDH's own vocabularies (domain, commodity, geography, resource type) are published as SKOS concept
-schemes under `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/<scheme>/<id>`,
-each concept with `skos:exactMatch` to its source (AGROVOC, FAO ICC, UN M49) where one exists. The
-vocabulary files already carry those source URIs.
+They are defined in [`encodings/rdf/cdh.jsonld`](./encodings/rdf/cdh.jsonld), with a label, a
+definition, and the CDH field each comes from. On every full release the file is published with a
+page built from it at the namespace address, so a term such as `…/ns#axis` opens its definition.
+`npm run check-ns` fails if a term lacks a label, definition, or status, or if a `cdh:` term used by
+the context, the shapes, or this document is not defined.
 
-| CDH                               | RDF                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Status |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `cdh.domain[]`                    | `dcat:theme` each domain concept. Which domain is primary is not carried: it only places the record in the Hub's STAC catalog                                                                                                                                                                                                                                                                                                                                                                   | Close  |
-| `cdh.usage.intended_uses[]`       | `rai:dataUseCases`, one per entry                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Clean  |
-| `cdh.usage.not_recommended_for[]` | `rai:dataLimitations`, one per entry, rendered as `Not recommended for {use}: {reason}. Use instead: {use_instead}.` The three parts stay in the record                                                                                                                                                                                                                                                                                                                                         | Close  |
-| `commodities[]`                   | `dcat:theme` each commodity concept                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Clean  |
-| `climate.mip_era`                 | `dcat:theme` the WCRP universe era (`https://esgvoc.ipsl.fr/resource/universe/mip_era/cmip6`)                                                                                                                                                                                                                                                                                                                                                                                                   | Clean  |
-| `climate.scenarios[]`             | `dcat:theme` the WCRP universe experiment (`…/universe/experiment/ssp245`)                                                                                                                                                                                                                                                                                                                                                                                                                      | Clean  |
-| `climate.models[]`                | `dcat:theme` the WCRP universe source (`…/universe/source/mpi-esm1-2-hr`); `ensemble` has no WCRP term and stays a CDH concept                                                                                                                                                                                                                                                                                                                                                                  | Clean  |
-| `climate.baseline`                | `prov:wasGeneratedBy` an anomaly-calculation `prov:Activity` with `prov:qualifiedUsage` a `prov:Usage`: `prov:entity` the baseline climatology (a `dcat:Dataset` with `dcterms:temporal` a `dcterms:PeriodOfTime`, `dcat:startDate` / `dcat:endDate`) and `prov:hadRole` SWEET Baseline (`http://sweetontology.net/stateRoleRepresentative/Baseline`). No vocabulary has a reference-period property, and `dcterms:temporal` on the dataset itself would claim the baseline as its own coverage | Close  |
-| `climate.bias_adjustment`         | `prov:wasGeneratedBy` a `prov:Activity` with `dcterms:type` GCMD BIAS ADJUSTMENT (`https://gcmd.earthdata.nasa.gov/kms/concept/b17c679a-232e-44ee-bf8c-74bc2e932012`); `method` → `dcterms:description` (no vocabulary names methods such as quantile mapping); `reference_dataset` → `prov:used` a resource titled with it                                                                                                                                                                     | Close  |
-| `climate.downscaling`             | `prov:wasGeneratedBy` a `prov:Activity` with `dcterms:type` GCMD STATISTICAL DOWNSCALING MODELS (`…/0817a26c-da58-4ede-8e68-52ed7e19e270`) or DYNAMICAL DOWNSCALING MODELS (`…/ab8f3b94-c988-4b3e-ada5-e30b7bba51fa`) when `method` names one, else `dcterms:description`; `resolution` → `dcat:spatialResolutionInMeters` when in metres                                                                                                                                                       | Close  |
-
-Domain, commodities, MIP era, scenarios, and models all use `dcat:theme`; the concept scheme tells
-them apart, so no extra property is needed.
-
-CMIP terms use the WCRP universe IRIs that esgvoc serves
-(`https://esgvoc.ipsl.fr/resource/universe/`) directly, rather than CDH copies. Their ids are
-lowercase, and some CMIP5 models carry an institution prefix (`mpi-m-mpi-esm-lr`), so the vocabulary
-build has to record each concept's IRI rather than derive it. The IRIs return HTML only; the RDF is
-the JSON-LD in the `WCRP-CMIP/WCRP-universe` repository.
-
-Bias adjustment and downscaling are processing, so they map to PROV activities typed with NASA GCMD
-keywords, the same pattern as `processing[]`.
-
-## 5. Decisions
-
-- **Author order.** RDF does not keep the order of repeated values. Authors are unordered
-  `dcterms:creator`; the rendered `dcterms:bibliographicCitation` keeps citation order.
-- **Compound licenses.** `CC-BY-4.0 OR CC0-1.0` emits one `dcterms:license` per license. Whether the
-  expression is OR or AND is not kept in RDF; the record holds it.
-- **Mirrors.** All `locations[]` are DCAT access URLs on one distribution, so one distribution stays
-  one content. The canonical first URL points to each mirror with `iana:duplicate` (byte-for-byte
-  identical, RFC 6249).
-- **Categories.** SKOS code lists (`qb:codeList`) rather than Croissant's enumeration record sets:
-  the same form as the CDH vocabularies, and widely understood by catalog tools.
-- **Series.** A program or brand (`schema:Project`), not `dcat:DatasetSeries`, whose members share
-  characteristics that CDH series members need not.
-- **No DCAT-AP claim.** CDH has no publisher field; `citation.publisher` maps to `dcterms:publisher`
-  when given.
-- **No CF standard-name field.** CF names stay in `variables[].description`; the profile maps axis
-  roles and units to CF only.
-- **3D boxes.** The linked-data bbox is 2D; the `z` dimension carries the vertical range, since CDH
-  heights (soil depth, height above ground) have no standard 3D reference system.
-- **Agent guides and use limitations** map to existing documentation and Croissant RAI terms, with
-  the CDH distinctions kept only in the record.
-- **Climate.** CMIP terms are WCRP universe IRIs; bias adjustment and downscaling are PROV
-  activities typed with GCMD keywords. `baseline` is an anomaly-calculation activity that used a
-  baseline climatology, in SWEET's Baseline role.
-- **Five terms of our own** (section 1.1). Hydra describes a file template but cannot link one to a
-  distribution. Existing options were tried first: `csvw:null` matches text in a table cell rather
-  than a band's numeric fill value; the QB4ST working note's `crsaxis` and `resolution` are free
-  strings with no place-key role, from an unmaintained note; and a SKOS code list loses the order of
-  numeric levels.
-- **Left out of the linked data:** the primary domain (it only places a record in the Hub's STAC
-  catalog) and the complex number types, which no vocabulary defines.
+The namespace carries no version number. Every term is marked `vs:term_status "unstable"` (the W3C
+term-status vocabulary): it may change or be removed, and others should not build on it. A term that
+settles is marked `"stable"`; from then on its meaning does not change, and a new meaning gets a new
+term. The address depends on the GitHub organization and repository names, so renaming either breaks
+every `cdh:` IRI; a w3id.org redirect can replace it if the terms settle.
 
 ## 6. Validation
 
-[`encodings/rdf/shapes.ttl`](./encodings/rdf/shapes.ttl) holds SHACL shapes for the requirement
-levels: required fields are violations, recommended ones warnings. They check the DCAT-side terms
-only; the schema.org equivalents are not required. The CDH profile rules (version, a maintainer, a
-CDH domain) are a separate shape, so another catalog adopting the core can leave it out. Checking
-the domain needs the CDH domain vocabulary loaded beside the record.
+[`encodings/rdf/shapes.ttl`](./encodings/rdf/shapes.ttl) holds SHACL shapes for the core's
+requirement levels: a missing required field is a violation, a missing recommended one a warning.
+[`encodings/rdf/cdh-profile.ttl`](./encodings/rdf/cdh-profile.ttl) adds the CDH profile's rules (a
+version, a maintainer, a CDH domain), so another catalog adopting the core can leave it out.
 
-[`encodings/rdf/examples/mapspam2020.ttl`](./encodings/rdf/examples/mapspam2020.ttl) is the MapSPAM
-example record written by hand as linked data, and conforms to the shapes:
+`scripts/check_jsonld.py` reads each example record through the context, reports any field the
+context does not map, and validates the result against both shape files:
 
 ```sh
-uvx pyshacl -s spec/encodings/rdf/shapes.ttl spec/encodings/rdf/examples/mapspam2020.ttl
+uvx --with pyld --with pyshacl --with pyyaml python scripts/check_jsonld.py
 ```
+
+Pass record paths to check other records. Every example record passes.
 
 ## 7. Not yet done
 
-- JSON-LD context (`encodings/rdf/context.jsonld`) to read CDH records directly as linked data.
-- The CDH vocabularies as SKOS, plus a publish step so `vocab/<scheme>/<id>` resolves on GitHub
-  Pages; it does not yet.
-- A test that every schema field has a row here.
+- Publish the CDH vocabularies as SKOS so `vocab/{scheme}/{id}` resolves, with `skos:exactMatch` to
+  AGROVOC, UN M49, and the WCRP universe.
+- Run `check_jsonld.py` in CI. It needs Python, which the Node-based checks do not.
