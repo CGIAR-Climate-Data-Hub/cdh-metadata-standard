@@ -35,6 +35,11 @@ const SOURCE_SCHEMES = [
     uri: "https://esgf.ceda.ac.uk/esg-search/search?project=CMIP5",
     title: "ESGF search index, CMIP5 project facets",
   },
+  {
+    id: "wcrp-universe",
+    uri: "https://github.com/WCRP-CMIP/WCRP-universe",
+    title: "WCRP universe (concept IRIs)",
+  },
 ];
 
 const read = async (name) => JSON.parse(await readFile(resolve(SOURCES, name), "utf-8"));

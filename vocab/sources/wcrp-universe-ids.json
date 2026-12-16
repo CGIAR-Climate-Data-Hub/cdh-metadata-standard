@@ -1,7 +1,5 @@
 {
-  "repository": "https://github.com/WCRP-CMIP/WCRP-universe",
   "commit": "25bacf8b918d7f439954a566e6c963d1ef505777",
-  "note": "Term ids in the experiment/ and source/ folders; each is the IRI https://esgvoc.ipsl.fr/resource/universe/{folder}/{id}.",
   "experiment": [
     "1pctco2",
     "1pctco2-4xext",
@@ -628,6 +626,7 @@
     "volc-pinatubo-surf",
     "yr2010co2"
   ],
+  "repository": "https://github.com/WCRP-CMIP/WCRP-universe",
   "source": [
     "20cr-v2",
     "20cr-v3",
