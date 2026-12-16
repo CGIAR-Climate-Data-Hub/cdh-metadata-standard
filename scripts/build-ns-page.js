@@ -4,64 +4,23 @@
 // term IRI such as …/ns#axis opens this HTML page at the term's anchor, and the
 // JSON-LD is published beside it for machines.
 //
-// Usage:
-//   node scripts/build-ns-page.js <out.html>   # write the page
-//   node scripts/build-ns-page.js --check      # check the definitions only
-//
-// Both fail if a term lacks a label, a definition, or a status, if the JSON-LD
-// context uses a term that is not defined or a defined term goes unused, or if
-// the application profile cites an undefined term.
+// Usage: node scripts/build-ns-page.js <out.html>
+// `npm run check-jsonld` checks the definitions; the publish workflow runs it first.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const RDF_DIR = resolve(ROOT, "spec/encodings/rdf");
-const SOURCE = resolve(RDF_DIR, "cdh.jsonld");
-
-const { "@graph": graph } = JSON.parse(readFileSync(SOURCE, "utf-8"));
+const { "@graph": graph } = JSON.parse(
+  readFileSync(resolve(ROOT, "spec/encodings/rdf/cdh.jsonld"), "utf-8"),
+);
 const ontology = graph.find((node) => node["@type"] === "owl:Ontology");
 const terms = graph.filter((node) => node !== ontology);
 
-const problems = [];
-for (const term of terms) {
-  const id = term["@id"];
-  if (!term.label) problems.push(`${id}: no label`);
-  if (!term.comment) problems.push(`${id}: no definition`);
-  if (!term.status) problems.push(`${id}: no status`);
-}
-
-// The context must use exactly the defined terms. It spells the prefix cdhns:,
-// because `cdh` there is the name of the extension block in a record.
-const defined = new Set(terms.map((term) => term["@id"]));
-const context = readFileSync(resolve(RDF_DIR, "context.jsonld"), "utf-8");
-const inContext = new Set(
-  [...context.matchAll(/"cdhns:([A-Za-z][A-Za-z0-9]*)"/g)].map(([, name]) => `cdh:${name}`),
-);
-for (const term of inContext)
-  if (!defined.has(term)) problems.push(`context.jsonld: ${term} is not defined`);
-for (const term of defined)
-  if (!inContext.has(term)) problems.push(`${term} is defined but the context does not use it`);
-
-const profile = readFileSync(resolve(ROOT, "spec/application-profile.md"), "utf-8");
-for (const [term] of profile.matchAll(/\bcdh:[A-Za-z][A-Za-z0-9]*/g))
-  if (!defined.has(term)) problems.push(`application-profile.md: ${term} is not defined`);
-
-if (problems.length) {
-  console.error(`${SOURCE.replace(ROOT + "/", "")}:`);
-  for (const problem of [...new Set(problems)]) console.error(`  ${problem}`);
-  process.exit(1);
-}
-
-if (process.argv.includes("--check")) {
-  console.log(`cdh.jsonld: ${terms.length} terms defined; each one used by the context.`);
-  process.exit(0);
-}
-
 const out = process.argv[2];
 if (!out) {
-  console.error("usage: build-ns-page.js <out.html> | --check");
+  console.error("usage: build-ns-page.js <out.html>");
   process.exit(2);
 }
 

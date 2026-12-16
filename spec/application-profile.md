@@ -30,7 +30,7 @@ https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/v0.5.0/encodings/
 
 A record does not need to carry it. A tool that wants linked data adds it when reading the record,
 by setting `"@context"` on the parsed record or with a JSON-LD processor's `expandContext` option.
-[`scripts/check_jsonld.py`](../scripts/check_jsonld.py) does this in a few lines.
+[`scripts/check-jsonld.js`](../scripts/check-jsonld.js) does this in a few lines.
 
 What the reading gives, and what it does not:
 
@@ -126,12 +126,11 @@ When a field or a coded value is added or renamed in the JSON Schema:
 2. If it needs a `cdh:` term, define it in `cdh.jsonld`.
 3. Add an example record that uses it, if none does.
 
-Two checks enforce this, and CI runs both:
-
-- `uv run scripts/check_jsonld.py` reads every example record through the context and fails on any
-  field or coded value the context does not map. Pass record paths to check other records.
-- `npm run check-ns` fails if a `cdh:` term lacks a label, definition, or status, if the context
-  uses an undefined term, or if a defined term is no longer used.
+`npm run check-jsonld`, part of `npm test` and CI, enforces this. It reads every example record
+through the context and fails on any field or coded value the context does not map. It also fails if
+a `cdh:` term lacks a label, definition, or status, if the context uses an undefined term, or if a
+defined term is no longer used. Pass record paths to check other records:
+`node scripts/check-jsonld.js record.yaml`.
 
 ## 5. Not yet done
 
