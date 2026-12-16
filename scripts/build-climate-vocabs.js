@@ -6,10 +6,13 @@
 //   vocab/sources/CMIP6_experiment_id.json  WCRP CMIP6 CVs: experiments
 //   vocab/sources/esgf-cmip5-model.json     ESGF CMIP5 model facet
 //   vocab/sources/esgf-cmip5-experiment.json ESGF CMIP5 experiment facet
+//   vocab/sources/wcrp-universe-ids.json     WCRP universe: term ids, for `uri`
 //
 // Concept ids are the CMIP identifiers verbatim (`UKESM1-0-LL`, `ssp245`), not
 // kebab-case, because records and ESGF join on the official spelling.
-// Each concept carries `mip_era`, the eras it belongs to.
+// Each concept carries `mip_era`, the eras it belongs to, and `uri`, its WCRP
+// universe IRI, when the universe has the id (its ids are the CMIP ids lowercased;
+// most CMIP5-only terms are absent).
 //
 // Regenerate after updating a source:  node scripts/build-climate-vocabs.js
 // Then regenerate the enum schemas:    npm run gen-schemas
@@ -32,9 +35,21 @@ const SOURCE_SCHEMES = [
     uri: "https://esgf.ceda.ac.uk/esg-search/search?project=CMIP5",
     title: "ESGF search index, CMIP5 project facets",
   },
+  {
+    id: "wcrp-universe",
+    uri: "https://github.com/WCRP-CMIP/WCRP-universe",
+    title: "WCRP universe (concept IRIs)",
+  },
 ];
 
 const read = async (name) => JSON.parse(await readFile(resolve(SOURCES, name), "utf-8"));
+const UNIVERSE = "https://esgvoc.ipsl.fr/resource/universe";
+
+function addUniverseUris(concepts, folder, universeIds) {
+  for (const c of concepts)
+    if (universeIds.has(c.id.toLowerCase())) c.uri = `${UNIVERSE}/${folder}/${c.id.toLowerCase()}`;
+  return concepts;
+}
 
 // Merge one era's ids into the map, so an id used by both eras lists both.
 function add(byId, ids, era, extra = () => ({})) {
@@ -61,6 +76,7 @@ async function main() {
   const cmip6Experiments = (await read("CMIP6_experiment_id.json")).experiment_id;
   const cmip5Models = (await read("esgf-cmip5-model.json")).values;
   const cmip5Experiments = (await read("esgf-cmip5-experiment.json")).values;
+  const universe = await read("wcrp-universe-ids.json");
 
   const models = new Map();
   add(models, cmip5Models, "CMIP5");
@@ -85,7 +101,7 @@ async function main() {
         "Climate model source ids for `climate.models`, generated from the WCRP CMIP6 " +
         "controlled vocabulary and the CMIP5 model facet of the ESGF search index, plus " +
         "`ensemble` for multi-model products. Ids are the CMIP spelling verbatim.",
-      concepts: finish(models),
+      concepts: addUniverseUris(finish(models), "source", new Set(universe.source)),
     },
     climate_scenario: {
       title: "Climate Data Hub Climate Scenario Vocabulary",
@@ -93,7 +109,7 @@ async function main() {
         "Experiment ids for `climate.scenarios`, generated from the WCRP CMIP6 controlled " +
         "vocabulary and the CMIP5 experiment facet of the ESGF search index. Ids are the " +
         "CMIP spelling verbatim.",
-      concepts: finish(scenarios),
+      concepts: addUniverseUris(finish(scenarios), "experiment", new Set(universe.experiment)),
     },
   };
 

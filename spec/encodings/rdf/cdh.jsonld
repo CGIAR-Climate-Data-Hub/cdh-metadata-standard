@@ -1,0 +1,290 @@
+{
+  "@context": {
+    "cdh": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "vs": "http://www.w3.org/2003/06/sw-vocab-status/ns#",
+    "label": {
+      "@id": "rdfs:label",
+      "@language": "en"
+    },
+    "comment": {
+      "@id": "rdfs:comment",
+      "@language": "en"
+    },
+    "status": "vs:term_status",
+    "range": {
+      "@id": "rdfs:range",
+      "@type": "@id"
+    },
+    "subPropertyOf": {
+      "@id": "rdfs:subPropertyOf",
+      "@type": "@id"
+    },
+    "isDefinedBy": {
+      "@id": "rdfs:isDefinedBy",
+      "@type": "@id"
+    },
+    "seeAlso": {
+      "@id": "rdfs:seeAlso",
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns",
+      "@type": "owl:Ontology",
+      "dcterms:title": "Climate Data Hub metadata terms",
+      "dcterms:description": "Terms of the CDH Metadata Application Profile that no existing vocabulary provides. Every term is unstable: it may change or be removed, and others should not build on it.",
+      "owl:versionInfo": "v0.5.0",
+      "seeAlso": "https://github.com/CGIAR-Climate-Data-Hub/cdh-metadata-standard/blob/v0.5.0/spec/application-profile.md"
+    },
+    {
+      "@id": "cdh:schemaVersion",
+      "@type": "rdf:Property",
+      "label": "schema version",
+      "comment": "The release of the CDH standard a record targets, such as v0.5.0. Field: cdh_schema_version.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:extension",
+      "@type": "rdf:Property",
+      "label": "extension",
+      "comment": "The pinned schema URL of a CDH extension the record uses. Field: extensions[].",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:recordCreated",
+      "@type": "rdf:Property",
+      "label": "record created",
+      "comment": "The date the metadata record was first written. It is not when the data was made: that is the source step in processing[]. Field: created.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:recordUpdated",
+      "@type": "rdf:Property",
+      "label": "record updated",
+      "comment": "The date the metadata record was last changed. Field: updated.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:previousVersion",
+      "@type": "rdf:Property",
+      "label": "previous version",
+      "comment": "The id of the catalog record this release supersedes. Field: previous_version.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:parent",
+      "@type": "rdf:Property",
+      "label": "parent record",
+      "comment": "The id of the catalog record this record is a part of, such as one representation of a larger dataset. Not provenance and not a version link. Field: parent.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:relatedRecord",
+      "@type": "rdf:Property",
+      "label": "related record",
+      "comment": "The id of another catalog record a link points to, used in place of a URL. Field: additional_links[].id.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:checksum",
+      "@type": "rdf:Property",
+      "label": "checksum",
+      "comment": "The digest of a single-file data entry, written <algorithm>:<hex>, such as md5:9e107d9d. Field: data[].checksum.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:processingStep",
+      "@type": "rdf:Property",
+      "label": "processing step",
+      "comment": "The id of the processing[] step that made a data entry. Field: data[].processing_steps.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:holdsStructure",
+      "@type": "rdf:Property",
+      "label": "holds structure",
+      "comment": "The name of the structures[] entry a data entry stores. Field: data[].structures.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:hrefTemplate",
+      "@type": "rdf:Property",
+      "label": "href template",
+      "comment": "An RFC 6570 URI template, relative to the entry's locations, that the entry's file paths follow, one file per filled-in path. Field: data[].href_template.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:geometryColumn",
+      "@type": "rdf:Property",
+      "label": "geometry column",
+      "comment": "The name of the column holding embedded geometries in a table. Field: structures[].geometry_column.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:axis",
+      "@type": "rdf:Property",
+      "label": "dimension type",
+      "comment": "What a dimension varies along: temporal, x, y, xy (both horizontal axes on one grid), z (vertical), location (a key naming a place), or the name of a domain axis such as crop. Field: dimensions[].type.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:step",
+      "@type": "rdf:Property",
+      "label": "step",
+      "comment": "Spacing between consecutive values of a regular axis: an ISO 8601 duration on a temporal axis, a number in the dimension's unit on a horizontal axis. It is not how long a value lasts. Field: dimensions[].step.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:extent",
+      "@type": "rdf:Property",
+      "label": "extent",
+      "comment": "The first and last value of a regular axis, in order, given in place of listing every value. Field: dimensions[].extent.",
+      "range": "rdf:List",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:values",
+      "@type": "rdf:Property",
+      "label": "values",
+      "comment": "Every value along a dimension, in order. Field: dimensions[].values.",
+      "range": "rdf:List",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:nodata",
+      "@type": "rdf:Property",
+      "label": "nodata",
+      "comment": "The fill value a variable stores for missing data. Unlike csvw:null, it is a stored value, not text matched in a table cell. Field: variables[].nodata.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:asset",
+      "@type": "rdf:Property",
+      "label": "referenced asset",
+      "comment": "In a foreign key, the data[].name of the referenced record's file that holds the referenced columns. Field: foreign_keys[].reference.asset.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:useInstead",
+      "@type": "rdf:Property",
+      "label": "use instead",
+      "comment": "What to use for a use the resource is not recommended for. Field: cdh.not_recommended_for[].use_instead.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:baseline",
+      "@type": "rdf:Property",
+      "label": "baseline",
+      "comment": "The reference period that anomalies, departures, or future values are relative to, with dcat:startDate and dcat:endDate. Field: climate.baseline.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:biasAdjustment",
+      "@type": "rdf:Property",
+      "label": "bias adjustment",
+      "comment": "How the data was bias-adjusted: the method and the reference dataset. Field: climate.bias_adjustment.",
+      "subPropertyOf": "prov:wasInfluencedBy",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:downscaling",
+      "@type": "rdf:Property",
+      "label": "downscaling",
+      "comment": "How the data was downscaled: the method and the target resolution. Field: climate.downscaling.",
+      "subPropertyOf": "prov:wasInfluencedBy",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:resolution",
+      "@type": "rdf:Property",
+      "label": "resolution",
+      "comment": "The target grid spacing of a downscaling, in the record's horizontal unit. Field: climate.downscaling.resolution.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:binary",
+      "@type": "rdfs:Datatype",
+      "label": "binary",
+      "comment": "Raw bytes. A data_type value with no Croissant equivalent.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:cint16",
+      "@type": "rdfs:Datatype",
+      "label": "complex int16",
+      "comment": "A complex number of two 16-bit integers, as in STAC raster:data_type. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:cint32",
+      "@type": "rdfs:Datatype",
+      "label": "complex int32",
+      "comment": "A complex number of two 32-bit integers, as in STAC raster:data_type. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:cfloat32",
+      "@type": "rdfs:Datatype",
+      "label": "complex float32",
+      "comment": "A complex number of two 32-bit floats, as in STAC raster:data_type. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:cfloat64",
+      "@type": "rdfs:Datatype",
+      "label": "complex float64",
+      "comment": "A complex number of two 64-bit floats, as in STAC raster:data_type. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:array",
+      "@type": "rdfs:Class",
+      "label": "array",
+      "comment": "A column whose cells each hold a list of values; the field's description gives the element type. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    },
+    {
+      "@id": "cdh:other",
+      "@type": "rdfs:Class",
+      "label": "other",
+      "comment": "Any other stored type, such as a map, struct, or nested list. A data_type value.",
+      "status": "unstable",
+      "isDefinedBy": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns"
+    }
+  ]
+}
