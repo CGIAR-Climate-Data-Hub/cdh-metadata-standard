@@ -21,7 +21,10 @@ occur between minor versions.
   `spec/encodings/rdf/cdh.jsonld` and published as a page on each full release.
 - Each vocabulary is published on each full release as a page (`…/vocab/domain`, one section per
   value) and as SKOS JSON-LD (`…/vocab/domain.jsonld`), with `skos:broader` and `skos:exactMatch` to
-  AGROVOC, FAO, and schema.org where recorded.
+  AGROVOC, FAO, WCRP, and schema.org where recorded.
+- Climate models and scenarios carry a `uri`, their WCRP universe IRI
+  (`https://esgvoc.ipsl.fr/resource/universe/…`), where the universe has the id: 459 of 606, nearly
+  all CMIP6. The ids come from a pinned snapshot, `vocab/sources/wcrp-universe-ids.json`.
 - `npm run check-jsonld` fails when a schema field or example value has no term in the context.
 
 ## [0.5.0] - 2026-10-14

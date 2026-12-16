@@ -101,8 +101,9 @@ Domain, commodity, geography, climate scenario, and climate model values become
 vocabulary is published on every full release as one page, with one section per value, and as SKOS
 JSON-LD beside it (`…/vocab/{scheme}.jsonld`), built from `vocab/{scheme}.json` by
 [`scripts/build-pages.js`](../scripts/build-pages.js). A value's SKOS concept carries its label,
-definition, and code, its parent (`skos:broader`), and `skos:exactMatch` to the AGROVOC, FAO, or
-schema.org concept the vocabulary file records.
+definition, and code, its parent (`skos:broader`), and `skos:exactMatch` to the AGROVOC, FAO, WCRP
+universe, or schema.org concept the vocabulary file records. Climate models and scenarios link to
+the WCRP universe where it has the id (459 of 606); most CMIP5-only terms are not in it.
 
 ## 3. CDH's own terms
 
@@ -134,9 +135,3 @@ When a field or a coded value is added or renamed in the JSON Schema:
 core or extension schemas has no term in the context, or if an example record has a field or coded
 value the context does not map. It also fails if a `cdh:` term lacks a label, definition, or status,
 if the context uses an undefined term, or if a defined term is no longer used.
-
-## 5. Not yet done
-
-- Link climate models and scenarios to the WCRP universe (`skos:exactMatch`). The WCRP IRIs cannot
-  be derived from CMIP ids (they are lowercased, and some CMIP5 models carry an institution prefix),
-  so the vocabulary build has to record each one.

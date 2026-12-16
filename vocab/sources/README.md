@@ -12,6 +12,7 @@ file when the upstream publishes a new version and rerun the build.
 | `CMIP6_experiment_id.json`   | Same repository                                                                                                                                                                           | 2026-10-13 |
 | `esgf-cmip5-model.json`      | CMIP5 `model` facet of the [ESGF search index](https://esgf.ceda.ac.uk/esg-search/search?project=CMIP5&facets=model&limit=0&format=application/solr+json); CMIP5 published no CV file     | 2026-10-13 |
 | `esgf-cmip5-experiment.json` | CMIP5 `experiment` facet, same index                                                                                                                                                      | 2026-10-13 |
+| `wcrp-universe-ids.json`     | Term ids in the `experiment/` and `source/` folders of [WCRP-universe](https://github.com/WCRP-CMIP/WCRP-universe), at the commit recorded in the file, CC BY 4.0                         | 2026-12-16 |
 | `wca2030-livestock.json`     | WCA 2030 Classification of livestock, transcribed by hand from the PDF; provenance is inside the file                                                                                     | 2026-10-13 |
 
 License: FAO states that the statistical classifications it disseminates are in the public domain
