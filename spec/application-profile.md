@@ -97,15 +97,19 @@ linked-data vocabulary of their own; they shaped which terms were picked.
 | `climate.mip_era`           | WCRP universe (`https://esgvoc.ipsl.fr/resource/universe/mip_era/cmip6`)                                     |
 
 Domain, commodity, geography, climate scenario, and climate model values become
-`https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/{scheme}/{id}`. These do not
-resolve yet (section 5).
+`https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/{scheme}#{id}`. Each
+vocabulary is published on every full release as one page, with one section per value, and as SKOS
+JSON-LD beside it (`…/vocab/{scheme}.jsonld`), built from `vocab/{scheme}.json` by
+[`scripts/build-pages.js`](../scripts/build-pages.js). A value's SKOS concept carries its label,
+definition, and code, its parent (`skos:broader`), and `skos:exactMatch` to the AGROVOC, FAO, or
+schema.org concept the vocabulary file records.
 
 ## 3. CDH's own terms
 
 There are 30: 23 properties and 7 `data_type` values. Most exist because a context cannot reshape a
 record (section 2.1). They are defined in [`encodings/rdf/cdh.jsonld`](./encodings/rdf/cdh.jsonld),
 each with a label, a definition, and the field it comes from. On every full release the file is
-published with a page built from it at
+published with a page built from it, by the same script, at
 `https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/ns`, so a term such as `…/ns#axis`
 opens its definition.
 
@@ -134,5 +138,6 @@ defined term is no longer used. Pass record paths to check other records:
 
 ## 5. Not yet done
 
-- Publish the CDH vocabularies as SKOS so `vocab/{scheme}/{id}` resolves, with `skos:exactMatch` to
-  AGROVOC, UN M49, and the WCRP universe.
+- Link climate models and scenarios to the WCRP universe (`skos:exactMatch`). The WCRP IRIs cannot
+  be derived from CMIP ids (they are lowercased, and some CMIP5 models carry an institution prefix),
+  so the vocabulary build has to record each one.

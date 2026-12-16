@@ -134,7 +134,7 @@
       "@id": "dcterms:spatial",
       "@type": "@vocab",
       "@context": {
-        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/geography/"
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/geography#"
       }
     },
     "crs": { "@id": "dcterms:conformsTo", "@type": "@id" },
@@ -322,7 +322,7 @@
       "@id": "dcat:theme",
       "@type": "@vocab",
       "@context": {
-        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/domain/"
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/domain#"
       }
     },
     "usage": "@nest",
@@ -339,7 +339,7 @@
       "@id": "dcat:theme",
       "@type": "@vocab",
       "@context": {
-        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/commodity/"
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/commodity#"
       }
     },
     "climate": "@nest",
@@ -355,14 +355,14 @@
       "@id": "dcat:theme",
       "@type": "@vocab",
       "@context": {
-        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_scenario/"
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_scenario#"
       }
     },
     "models": {
       "@id": "dcat:theme",
       "@type": "@vocab",
       "@context": {
-        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_model/"
+        "@vocab": "https://cgiar-climate-data-hub.github.io/cdh-metadata-standard/vocab/climate_model#"
       }
     },
     "baseline": {

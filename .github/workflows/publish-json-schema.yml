@@ -105,10 +105,9 @@ jobs:
           mkdir -p publish/vocab
           find vocab -maxdepth 1 -type f -name '*.json' -exec cp {} publish/vocab/ \;
 
-          # cdh: term definitions and the page the namespace IRI opens
-          mkdir -p publish/ns
-          cp spec/encodings/rdf/cdh.jsonld publish/ns/
-          node scripts/build-ns-page.js publish/ns/index.html
+          # Pages the profile's IRIs open: the cdh: terms (publish/ns) and each
+          # vocabulary as an HTML page and SKOS JSON-LD (publish/vocab)
+          node scripts/build-pages.js publish
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v3.9.3
@@ -132,8 +131,9 @@ jobs:
 
       # Stable, unversioned mirror of the controlled vocabularies. The serialized
       # `themes[].scheme` URIs reference these durable URLs
-      # (…/cdh-metadata-standard/vocab/<name>.json), so they must resolve independently of any
-      # release tag. Gated to full releases only, so "latest" never points at a
+      # (…/cdh-metadata-standard/vocab/<name>.json), and the JSON-LD context's
+      # concept IRIs (…/vocab/<name>#<id>) open the pages beside them, so they
+      # must resolve independently of any release tag. Gated to full releases only, so "latest" never points at a
       # pre-release — pre-releases are still testable via the versioned URL above.
       - name: Publish stable vocabularies (unversioned)
         if: ${{ !github.event.release.prerelease }}
