@@ -970,10 +970,11 @@ structure. `dimensions[]`, `variables[]`, and `foreign_keys[]` below are the fie
     one exists (e.g. the AGROVOC URI for a `crop` dimension).
   - Define coded values. Use `categories`, `reference_system`, a short inline explanation in
     `description`, or a sidecar code list linked with `rel=describedby`.
-  - `categories` lists the axis values with labels, each `{ value, label, description? }`, in place
+  - `categories` lists the axis values with labels, each `{ value, label?, description? }`, in place
     of `values`; not both. Not allowed on a `type: temporal` dimension. On a dimension, `categories`
     enumerates the axis values and labels them; on a variable, it describes the codes the variable
-    can contain. Existing `values` remain valid; use `categories` when inline labels are useful.
+    can contain. Existing `values` remain valid; use `categories` when inline labels or descriptions
+    are useful.
   - `data_type` is the storage type of the dimension's column or coordinate, from the same list as
     `variables[].data_type`. It is separate from `type`, which is the dimension's role. It matters
     most for key columns whose values are not listed: an admin code stored as `"001"` is a `string`,
@@ -1016,10 +1017,12 @@ structure. `dimensions[]`, `variables[]`, and `foreign_keys[]` below are the fie
   - `description` says what the variable measures, including the statistic over a window (mean,
     total, maximum). Add reading guidance when direction matters.
   - `note` is for variable-specific caveats. Use record-level `note` for dataset-wide limitations.
-  - `categories` lists a coded variable's values, each `{ value, label, description? }`. Required
+  - `categories` lists a coded variable's values, each `{ value, label?, description? }`. Required
     when stored values are codes (a class raster, a status flag, a text category). Each `value`
-    appears once. A `nodata` value is not a category. For long lists, link a sidecar with
-    `rel=describedby` instead.
+    appears once. Omit `label` when the value already reads as the name (`Conflict`, `Migration`); a
+    missing `label` means the label is the value, so never repeat the value as its own label. An
+    integer `value` must have a `label`, and an abbreviated text code should. A `nodata` value is
+    not a category. For long lists, link a sidecar with `rel=describedby` instead.
   - Review may add technical metadata from inspectable files, but not meaning, units, or caveats.
 
 ##### Example

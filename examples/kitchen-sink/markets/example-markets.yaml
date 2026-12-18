@@ -77,6 +77,12 @@ structures:
             label: Rural periodic market
           - value: urban
             label: Urban daily market
+      - name: status
+        description: Whether the market still trades.
+        data_type: string
+        categories: # the stored values are already the names, so no labels
+          - value: Active
+          - value: Closed
       - name: opened
         description: Year the market opened.
         data_type: int16

@@ -720,8 +720,8 @@ an admin code stored as `"001"` is read as text, not the number 1.
 
 ### Categories
 
-Give a categorical or classified variable its `categories`: each coded value with a `label`, and a
-`description` when the label is not enough.
+Give a categorical or classified variable its `categories`: each coded value, a `label` when the
+value is a code, and a `description` when the label is not enough.
 
 ```yaml
 structures:
@@ -734,6 +734,16 @@ structures:
             label: Cropland
           - value: 2
             label: Forest
+```
+
+When the stored value is text that is already the name, leave `label` out rather than repeating it.
+A number always needs a `label`.
+
+```yaml
+categories:
+  - value: Conflict
+  - value: Migration
+  - value: Undernutrition
 ```
 
 For long lists, link a sidecar file instead (see [additional assets](#additional-assets)).

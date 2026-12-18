@@ -182,7 +182,8 @@ each expanded Item takes the nodata of the variable it holds.
 
 Integer `variables[].categories` on raster variables map to Classification Extension
 `classification:classes` on the corresponding band, or the asset for a single-band raster: `value`
-as `value`, `label` as `title`, and `description` as `description`. Each class object's `name` is
+as `value`, `label` as `title`, and `description` as `description`. A category without a `label` has
+no `title`, and its `name` is the integer `value` written as a string. Otherwise the `name` is
 derived from `label`: apply Unicode NFKD normalization, discard non-ASCII characters, replace each
 run of characters outside `[0-9A-Za-z_-]` with `_`, and trim leading and trailing underscores.
 Preserve letter case. If the result is empty, use the integer `value` written as a string. The
@@ -192,8 +193,8 @@ Dimension `categories` are axis coordinates, not pixel classes; they never becom
 `classification:classes`. Their codes are the dimension's `values` in `cube:dimensions`, and their
 labels follow the sidecar rule below.
 
-String codes and table categories MUST retain their original values, labels, and descriptions in a
-data dictionary sidecar asset with `roles=[metadata, describedby]` and a link with
+String codes and table categories MUST retain their original values, labels (where given), and
+descriptions in a data dictionary sidecar asset with `roles=[metadata, describedby]` and a link with
 `rel=describedby`. Long category lists SHOULD also use a sidecar. Link from the variable's
 containing object.
 

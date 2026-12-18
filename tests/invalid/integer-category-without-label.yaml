@@ -1,0 +1,11 @@
+# A number says nothing on its own, so an integer category needs a label.
+structures:
+  - name: main
+    variables:
+      - name: land_cover
+        description: Land cover class.
+        data_type: uint8
+        categories:
+          - value: 1
+            label: Cropland
+          - value: 2

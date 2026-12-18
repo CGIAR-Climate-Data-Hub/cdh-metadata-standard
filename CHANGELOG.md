@@ -10,6 +10,12 @@ occur between minor versions.
 
 ## [Unreleased]
 
+### Changed
+
+- `label` is optional in `categories`. A category without one is labelled by its `value`, so a text
+  category that is already its own name (`Conflict`, `Migration`) is written once instead of twice.
+  An integer `value` still requires a `label`. Existing records stay valid.
+
 ## [0.5.0] - 2026-10-14
 
 ### Changed

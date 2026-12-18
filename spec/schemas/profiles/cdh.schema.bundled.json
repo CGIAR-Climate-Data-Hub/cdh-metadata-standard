@@ -2073,13 +2073,23 @@
                       ]
                     },
                     "categories": {
-                      "description": "The axis values with labels, in place of values. Not allowed on a type: temporal dimension.",
+                      "description": "The axis values, with labels where the value is not its own name, in place of values. Not allowed on a type: temporal dimension.",
                       "type": "array",
                       "minItems": 1,
                       "items": {
                         "type": "object",
                         "additionalProperties": false,
-                        "required": ["value", "label"],
+                        "required": ["value"],
+                        "if": {
+                          "properties": {
+                            "value": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": ["label"]
+                        },
                         "properties": {
                           "value": {
                             "description": "The coded value as stored in the data.",
@@ -2096,7 +2106,7 @@
                           "label": {
                             "minLength": 1,
                             "type": "string",
-                            "description": "Short human-readable name of the category."
+                            "description": "Short human-readable name of the category. Required when the value is an integer. Omit it when a text value already reads as the name; the label is then the value."
                           },
                           "description": {
                             "minLength": 1,
@@ -2420,7 +2430,17 @@
                       "items": {
                         "type": "object",
                         "additionalProperties": false,
-                        "required": ["value", "label"],
+                        "required": ["value"],
+                        "if": {
+                          "properties": {
+                            "value": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "then": {
+                          "required": ["label"]
+                        },
                         "properties": {
                           "value": {
                             "description": "The coded value as stored in the data.",
@@ -2437,7 +2457,7 @@
                           "label": {
                             "minLength": 1,
                             "type": "string",
-                            "description": "Short human-readable name of the category."
+                            "description": "Short human-readable name of the category. Required when the value is an integer. Omit it when a text value already reads as the name; the label is then the value."
                           },
                           "description": {
                             "minLength": 1,
